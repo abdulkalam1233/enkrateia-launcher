@@ -99,6 +99,7 @@ class MainActivity : ComponentActivity() {
                 sessionTimerPackages = state.settings.sessionTimerPackages,
                 onToggleOpenTimer = launcherViewModel::toggleOpenTimer,
                 onToggleSessionTimer = launcherViewModel::toggleSessionTimer,
+                onOpenSettings = { launcherViewModel.clearQuery(); screen = Screen.SETTINGS },
             )
             Screen.SETTINGS -> SettingsScreen(
                 viewModel = settingsViewModel,
