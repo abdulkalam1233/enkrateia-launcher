@@ -2,7 +2,21 @@
 
 A text-only Android home-screen launcher with screen-time tools. Kotlin + Jetpack Compose, single `:app` module, no network except the weather lookup.
 
-## Build
+## Install
+
+1. On the phone, open the [latest release](https://github.com/abdulkalam1233/minimal-launcher/releases/latest) and download the `.apk` file.
+2. Open the downloaded file. If Android asks, allow your browser or file manager to install unknown apps, then tap **Install**.
+3. Press Home and choose **Dumb Phone**, then **Always**. To change it later: Settings → Apps → Default apps → Home app.
+4. Follow the first-run screens to grant the permissions you want:
+   - **Usage access:** screen time, daily limits and the lock-screen screen-time line.
+   - **Notifications:** limit, session and water reminders.
+   - **Notification access:** the notification filter and digest.
+   - **Accessibility:** double-tap to lock, strict mode and the Shorts and Reels blocker. On Android 13+ the switch may be greyed out; see [Known limits](#known-limits).
+5. Optional: run the [one-time adb grant](#one-time-setup-for-grayscale-ad-blocking-and-double-tap-to-lock) for grayscale, ad blocking, and keeping double-tap to lock working after updates.
+
+To update, download the newer APK and install it over the old one. Your settings are kept. Releases are signed with a personal debug key, so if an update ever refuses to install, back up your settings (Settings → Backup), uninstall, and install again.
+
+## Build from source
 
 Everything installs inside this folder (`.toolchain/`, git-ignored). No Android Studio or system packages needed.
 
@@ -35,7 +49,9 @@ tools/uninstall.sh --all        # both
 - **Focus schedules:** block chosen apps, silence notifications and turn on grayscale during set hours.
 - **Notification filter:** only allowed apps can notify you. Everything else is moved to an in-app digest stored on the phone.
 - **Grayscale:** switch the whole screen to black and white.
-- **Lock-screen wallpaper:** a generated plain wallpaper with your intention text and today's screen time, refreshed hourly. Android's own lock screen and PIN stay in place.
+- **Lock-screen wallpaper:** a generated plain wallpaper with your intention text, a random quote (a new one each time the screen turns off; add or delete quotes in Settings) and today's screen time. Android's own lock screen and PIN stay in place.
+- **Water reminder:** a notification every 30 to 120 minutes within the active hours you choose.
+- **Double-tap to lock:** double-tap an empty part of the home screen. Needs accessibility access.
 - **Strict mode:** limits and focus blocks also apply when an app is opened from a notification or the recents screen. Needs accessibility access.
 - **Shorts and Reels blocker:** leaves the YouTube Shorts and Instagram Reels feeds as soon as they open. Needs accessibility access.
 - **Time-spent clock:** a small clock in the corner that counts up while you use an app. Turn it on for every app, or only for chosen apps (Settings, or long-press in the drawer).
@@ -43,9 +59,9 @@ tools/uninstall.sh --all        # both
 - **Ad blocking:** switches the phone's Private DNS to an ad-blocking DNS (AdGuard, Mullvad, or a custom one such as NextDNS), which blocks ads in every app and browser.
 - **Backup and restore:** settings saved to a JSON file.
 
-## One-time setup for grayscale and ad blocking
+## One-time setup for grayscale, ad blocking and double-tap to lock
 
-Android only lets apps switch grayscale or Private DNS after a grant from a computer. Enable USB debugging, connect the phone and run:
+Android only lets apps switch grayscale or Private DNS after a grant from a computer. The same grant lets the app turn its accessibility service back on after an update, which keeps double-tap to lock working. Enable USB debugging, connect the phone and run:
 
 ```
 adb shell pm grant com.minimal.launcher android.permission.WRITE_SECURE_SETTINGS
