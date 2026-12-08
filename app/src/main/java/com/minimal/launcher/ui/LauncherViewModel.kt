@@ -92,7 +92,7 @@ class LauncherViewModel(private val container: AppContainer) : ViewModel() {
     fun proceedFromGate(sessionMinutes: Int? = null) {
         gateState.value?.let { request ->
             val packageName = request.app.app.packageName
-            if (request.decision is LaunchDecision.LimitReached) container.sessionTracker.allowTemporarily(packageName)
+            container.sessionTracker.allowTemporarily(packageName)
             sessionMinutes?.let { container.sessionTracker.start(packageName, it) }
             container.systemActions.launch(request.app.app)
         }
@@ -107,7 +107,7 @@ class LauncherViewModel(private val container: AppContainer) : ViewModel() {
                 ?.let { AppListPolicy.findApp(apps, settings, it.key) } ?: return@launch
             val used = withContext(Dispatchers.IO) { container.usageRepository.usedToday(packageName) }
             val decision = LaunchGate.decide(packageName, settings, used, LocalDateTime.now())
-            if (LaunchGate.blocksOutsideLauncher(decision)) gateState.value = GateRequest(app, decision)
+            if (decision != LaunchDecision.Allow) gateState.value = GateRequest(app, decision)
         }
     }
 

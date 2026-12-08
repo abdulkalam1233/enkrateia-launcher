@@ -69,7 +69,8 @@ adb shell pm grant com.minimal.launcher android.permission.WRITE_SECURE_SETTINGS
 
 ## Known limits
 
-- Without strict mode, limits, pauses and focus blocks apply only when an app is opened from this launcher. Pauses and "how long" prompts always apply only to launches from this launcher.
+- Pauses and "how long" prompts also apply when an app is opened from a notification, recents or another app, as long as accessibility access is on. After you choose to open an app, it is not paused again for 15 minutes.
+- Without strict mode, daily limits and focus blocks apply only when an app is opened from this launcher.
 - Accessibility access on Android 13+: because the app is installed outside the Play Store, Android may grey out the switch. Open App info for Enkrateia, tap the ⋮ menu, choose **Allow restricted settings**, then try again.
 - The Shorts and Reels blocker relies on YouTube and Instagram screen IDs (`ShortFormVideo` in `domain/Guard.kt`). If an app update changes them, the blocker stops working until the IDs are updated.
 - Ad blocking is DNS-based. It doesn't block ads that come from the same servers as the content, such as YouTube video ads.

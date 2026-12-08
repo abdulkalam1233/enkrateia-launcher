@@ -7,6 +7,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
 import com.minimal.launcher.MinimalApp
 import com.minimal.launcher.R
+import com.minimal.launcher.domain.LaunchDecision
 import com.minimal.launcher.domain.LaunchGate
 import com.minimal.launcher.domain.LauncherSettings
 import com.minimal.launcher.domain.ShortFormVideo
@@ -77,7 +78,7 @@ class GuardAccessibilityService : AccessibilityService() {
             container.sessionTracker.end()
         }
         renderOverlay()
-        enforceStrictMode(packageName)
+        guardOpen(packageName, onlyStrict = false)
     }
 
     private suspend fun tick() {
@@ -87,7 +88,7 @@ class GuardAccessibilityService : AccessibilityService() {
             seconds += 1
             endSessionIfOver()
             renderOverlay()
-            if (seconds % STRICT_RECHECK_SECONDS == 0) foregroundPackage?.let(::enforceStrictMode)
+            if (seconds % STRICT_RECHECK_SECONDS == 0) foregroundPackage?.let { guardOpen(it, onlyStrict = true) }
         }
     }
 
@@ -114,16 +115,19 @@ class GuardAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun enforceStrictMode(packageName: String) {
-        if (!settings.strictMode || packageName == this.packageName) return
-        if (container.sessionTracker.isAllowedTemporarily(packageName)) return
+    private fun guardOpen(packageName: String, onlyStrict: Boolean) {
+        if (packageName == this.packageName || container.sessionTracker.isAllowedTemporarily(packageName)) return
+        val pausesHere = !onlyStrict && settings.pausesOutsideLauncher(packageName)
+        if (!settings.strictMode && !pausesHere) return
         scope.launch {
             val used = withContext(Dispatchers.IO) {
                 if (packageName in settings.dailyLimitsMinutes) container.usageRepository.usedToday(packageName)
                 else Duration.ZERO
             }
             val decision = LaunchGate.decide(packageName, settings, used, LocalDateTime.now())
-            if (LaunchGate.blocksOutsideLauncher(decision) && foregroundPackage == packageName) {
+            val gated = (settings.strictMode && LaunchGate.blocksOutsideLauncher(decision)) ||
+                (pausesHere && decision is LaunchDecision.Pause)
+            if (gated && foregroundPackage == packageName) {
                 showBlockedScreen(packageName)
             }
         }

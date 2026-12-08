@@ -91,6 +91,9 @@ data class LauncherSettings(
         return copy(favourites = favourites.toMutableList().apply { add(to, removeAt(from)) })
     }
 
+    fun pausesOutsideLauncher(packageName: String) =
+        packageName in mindfulDelayPackages || packageName in sessionTimerPackages
+
     fun adBlockHost(): String? = dnsProvider.host ?: customDnsHost.trim().takeIf { it.isNotEmpty() }
 
     fun isFavourite(key: AppKey) = key.value in favourites
