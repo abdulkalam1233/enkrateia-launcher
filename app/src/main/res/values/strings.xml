@@ -190,4 +190,5 @@
     <string name="quotes_title">Quotes (%1$d)</string>
     <string name="add_quote_hint">Write a quote</string>
     <string name="dark_background_detail">White text on black. Turn off for black text on white</string>
+    <string name="apply_now_detail">Redraw the lock screen now with a new quote and today\'s screen time. It also updates by itself</string>
 </resources>

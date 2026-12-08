@@ -297,7 +297,7 @@ fun SettingsScreen(
                     ToggleRow(stringResource(R.string.dark_background), settings.lockWallpaper.darkBackground, stringResource(R.string.dark_background_detail)) { dark ->
                         viewModel.updateLockWallpaper { it.copy(lockWallpaper = it.lockWallpaper.copy(darkBackground = dark)) }
                     }
-                    SettingRow(stringResource(R.string.apply_now), onClick = viewModel::applyLockWallpaperNow)
+                    SettingRow(stringResource(R.string.apply_now), detail = stringResource(R.string.apply_now_detail), onClick = viewModel::applyLockWallpaperNow)
                 }
             }
         }
