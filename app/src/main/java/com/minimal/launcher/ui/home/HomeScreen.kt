@@ -4,7 +4,9 @@ import android.text.format.DateFormat
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Box
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -14,8 +16,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +30,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -63,10 +68,12 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onRemoveFavourite: (DisplayedApp) -> Unit,
     onMoveFavourite: (DisplayedApp, Int) -> Unit,
-    onAppInfo: (DisplayedApp) -> Unit,
+    onDoubleTap: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     var drag by remember { mutableStateOf(Offset.Zero) }
+    var editing by remember { mutableStateOf(false) }
+    BackHandler(enabled = editing) { editing = false }
     val horizontal = appearance.alignment.toHorizontal()
     val textAlign = appearance.alignment.toTextAlign()
     val scale = appearance.textSize.scale
@@ -75,8 +82,10 @@ fun HomeScreen(
         modifier = modifier
             .fillMaxSize()
             .systemBarsPadding()
-            .padding(horizontal = 32.dp, vertical = 48.dp)
-            .pointerInput(Unit) { detectTapGestures(onLongPress = { onOpenSettings() }) }
+            .padding(horizontal = 28.dp, vertical = 40.dp)
+            .pointerInput(onDoubleTap) {
+                detectTapGestures(onLongPress = { onOpenSettings() }, onDoubleTap = onDoubleTap?.let { action -> { action() } })
+            }
             .pointerInput(Unit) {
                 detectDragGestures(
                     onDragStart = { drag = Offset.Zero },
@@ -96,7 +105,7 @@ fun HomeScreen(
                 )
             },
         horizontalAlignment = horizontal,
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        verticalArrangement = Arrangement.spacedBy(if (editing) 8.dp else 20.dp),
     ) {
         ClockHeader(appearance, horizontal)
         listOfNotNull(widgets.weather, widgets.nextEvent).forEach {
@@ -120,13 +129,23 @@ fun HomeScreen(
                 app = app,
                 style = MaterialTheme.typography.headlineMedium.scaled(scale),
                 textAlign = textAlign,
+                editing = editing,
                 canMoveUp = index > 0,
                 canMoveDown = index < favourites.lastIndex,
                 onLaunch = onLaunch,
+                onStartEditing = { editing = true },
                 onRemove = onRemoveFavourite,
                 onMove = onMoveFavourite,
-                onAppInfo = onAppInfo,
             )
+        }
+        if (editing) {
+            TextButton(
+                onClick = { editing = false },
+                colors = ButtonDefaults.textButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+            ) { Text(stringResource(R.string.done), modifier = Modifier.padding(horizontal = 12.dp)) }
         }
         if (appearance.showSettingsButton) {
             Spacer(modifier = Modifier.weight(1f))
@@ -147,34 +166,50 @@ private fun FavouriteRow(
     app: DisplayedApp,
     style: TextStyle,
     textAlign: TextAlign,
+    editing: Boolean,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
     onLaunch: (DisplayedApp) -> Unit,
+    onStartEditing: () -> Unit,
     onRemove: (DisplayedApp) -> Unit,
     onMove: (DisplayedApp, Int) -> Unit,
-    onAppInfo: (DisplayedApp) -> Unit,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
-    Box {
+    if (!editing) {
         Text(
             text = app.label,
             style = style,
             textAlign = textAlign,
-            modifier = Modifier.combinedClickable(onClick = { onLaunch(app) }, onLongClick = { menuOpen = true }),
+            modifier = Modifier.combinedClickable(onClick = { onLaunch(app) }, onLongClick = onStartEditing),
         )
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.remove_favourite)) },
-                onClick = { menuOpen = false; onRemove(app) },
-            )
-            if (canMoveUp) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.move_up)) }, onClick = { menuOpen = false; onMove(app, -1) })
-            }
-            if (canMoveDown) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.move_down)) }, onClick = { menuOpen = false; onMove(app, 1) })
-            }
-            DropdownMenuItem(text = { Text(stringResource(R.string.app_info)) }, onClick = { menuOpen = false; onAppInfo(app) })
-        }
+        return
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = app.label, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        InlineAction("↑", enabled = canMoveUp) { onMove(app, -1) }
+        InlineAction("↓", enabled = canMoveDown) { onMove(app, 1) }
+        InlineAction("✕", enabled = true, tint = Color(0xFFFF6B6B)) { onRemove(app) }
+    }
+}
+
+@Composable
+private fun InlineAction(symbol: String, enabled: Boolean, tint: Color = Color.Unspecified, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = enabled) {
+        Text(
+            text = symbol,
+            style = MaterialTheme.typography.titleLarge,
+            color = when {
+                !enabled -> MaterialTheme.colorScheme.outline
+                tint != Color.Unspecified -> tint
+                else -> MaterialTheme.colorScheme.onSurface
+            },
+        )
     }
 }
 

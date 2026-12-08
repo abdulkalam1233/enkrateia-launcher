@@ -79,7 +79,7 @@ fun SettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .systemBarsPadding()
-            .padding(horizontal = 32.dp, vertical = 24.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         item { SectionTitle(stringResource(R.string.home_screen)) }
         item {
@@ -118,6 +118,11 @@ fun SettingsScreen(
         item {
             SettingRow(stringResource(R.string.swipe_right), labelOf(settings.swipeRightApp) ?: none) {
                 dialog = SettingsDialog.SWIPE_RIGHT
+            }
+        }
+        item {
+            ToggleRow(stringResource(R.string.double_tap_lock), settings.doubleTapToLock, stringResource(R.string.double_tap_lock_detail)) { on ->
+                viewModel.update { it.copy(doubleTapToLock = on) }
             }
         }
         item {

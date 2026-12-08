@@ -57,7 +57,7 @@ fun FocusScreen(
         modifier = Modifier
             .fillMaxSize()
             .systemBarsPadding()
-            .padding(horizontal = 32.dp, vertical = 24.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         item { SectionTitle(stringResource(R.string.focus_schedules)) }
         if (schedules.isEmpty()) item { Caption(stringResource(R.string.no_schedules)) }

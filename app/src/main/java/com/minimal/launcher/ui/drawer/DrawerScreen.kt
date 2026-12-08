@@ -16,6 +16,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.Alignment
@@ -35,6 +40,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.minimal.launcher.R
+import com.minimal.launcher.ui.components.ActionSheet
+import com.minimal.launcher.ui.components.SheetAction
 import com.minimal.launcher.domain.DisplayedApp
 
 @Composable
@@ -64,17 +71,27 @@ fun DrawerScreen(
             .fillMaxSize()
             .systemBarsPadding()
             .imePadding()
-            .padding(horizontal = 32.dp),
+            .padding(horizontal = 20.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.padding(vertical = 16.dp),
         ) {
-            OutlinedTextField(
+            TextField(
                 value = query,
                 onValueChange = onQueryChange,
-                placeholder = { Text(stringResource(R.string.search_apps)) },
+                placeholder = { Text(stringResource(R.string.search_apps), color = MaterialTheme.colorScheme.onSurfaceVariant) },
                 singleLine = true,
+                shape = CircleShape,
+                textStyle = MaterialTheme.typography.bodyLarge,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    cursorColor = MaterialTheme.colorScheme.primary,
+                ),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { apps.firstOrNull()?.let(onLaunch) }),
                 modifier = Modifier.weight(1f),
@@ -133,38 +150,42 @@ private fun DrawerRow(
     Column {
         Text(
             text = app.label,
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier
                 .fillMaxWidth()
                 .combinedClickable(onClick = { onLaunch(app) }, onLongClick = { menuOpen = true })
-                .padding(vertical = 10.dp),
+                .padding(horizontal = 8.dp, vertical = 12.dp),
         )
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(if (app.isFavourite) R.string.remove_favourite else R.string.add_favourite)) },
-                onClick = { menuOpen = false; onToggleFavourite(app) },
-            )
-            DropdownMenuItem(text = { Text(stringResource(R.string.rename)) }, onClick = { menuOpen = false; renaming = true })
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.daily_limit)) },
-                onClick = { menuOpen = false; choosingLimit = true },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(if (isDelayed) R.string.mindful_pause_off else R.string.mindful_pause_on)) },
-                onClick = { menuOpen = false; onToggleMindfulDelay(app) },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(if (asksDuration) R.string.menu_ask_duration_off else R.string.menu_ask_duration_on)) },
-                onClick = { menuOpen = false; onToggleSessionTimer(app) },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(if (showsTimer) R.string.menu_open_timer_off else R.string.menu_open_timer_on)) },
-                onClick = { menuOpen = false; onToggleOpenTimer(app) },
-            )
-            DropdownMenuItem(text = { Text(stringResource(R.string.hide)) }, onClick = { menuOpen = false; onHide(app) })
-            DropdownMenuItem(text = { Text(stringResource(R.string.app_info)) }, onClick = { menuOpen = false; onAppInfo(app) })
-            DropdownMenuItem(text = { Text(stringResource(R.string.uninstall)) }, onClick = { menuOpen = false; onUninstall(app) })
-        }
+    }
+
+    if (menuOpen) {
+        val on = stringResource(R.string.on)
+        val off = stringResource(R.string.off)
+        fun state(enabled: Boolean) = if (enabled) on else off
+        ActionSheet(
+            title = app.label,
+            onDismiss = { menuOpen = false },
+            groups = listOf(
+                listOf(
+                    SheetAction(stringResource(if (app.isFavourite) R.string.remove_favourite else R.string.add_favourite)) { onToggleFavourite(app) },
+                    SheetAction(stringResource(R.string.rename)) { renaming = true },
+                ),
+                listOf(
+                    SheetAction(
+                        stringResource(R.string.daily_limit),
+                        limitMinutes?.let { stringResource(R.string.minutes, it) } ?: stringResource(R.string.no_limit),
+                    ) { choosingLimit = true },
+                    SheetAction(stringResource(R.string.mindful_pause_on), state(isDelayed)) { onToggleMindfulDelay(app) },
+                    SheetAction(stringResource(R.string.menu_ask_duration_on), state(asksDuration)) { onToggleSessionTimer(app) },
+                    SheetAction(stringResource(R.string.menu_open_timer_on), state(showsTimer)) { onToggleOpenTimer(app) },
+                ),
+                listOf(
+                    SheetAction(stringResource(R.string.app_info)) { onAppInfo(app) },
+                    SheetAction(stringResource(R.string.hide)) { onHide(app) },
+                    SheetAction(stringResource(R.string.uninstall), destructive = true) { onUninstall(app) },
+                ),
+            ),
+        )
     }
 
     if (choosingLimit) {
@@ -216,7 +237,7 @@ private fun LimitDialog(current: Int?, onPick: (Int?) -> Unit, onDismiss: () -> 
 @Composable
 private fun LimitChoice(label: String, selected: Boolean, onClick: () -> Unit) {
     Text(
-        text = if (selected) "• $label" else label,
+        text = if (selected) "✓  $label" else label,
         style = MaterialTheme.typography.bodyLarge,
         modifier = Modifier
             .fillMaxWidth()

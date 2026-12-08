@@ -10,6 +10,7 @@ import com.minimal.launcher.domain.LaunchDecision
 import com.minimal.launcher.domain.LaunchGate
 import com.minimal.launcher.domain.LauncherSettings
 import com.minimal.launcher.domain.SwipeDirection
+import com.minimal.launcher.service.GuardAccessibilityService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -121,6 +122,8 @@ class LauncherViewModel(private val container: AppContainer) : ViewModel() {
     fun openAppInfo(app: DisplayedApp) = container.systemActions.openAppInfo(app.app)
 
     fun uninstall(app: DisplayedApp) = container.systemActions.uninstall(app.app)
+
+    fun lockScreen(): Boolean = GuardAccessibilityService.lockScreen()
 
     fun expandNotificationShade() = container.systemActions.expandNotificationShade()
 

@@ -2,6 +2,7 @@ package com.minimal.launcher.service
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.os.Build
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
 import com.minimal.launcher.MinimalApp
@@ -36,6 +37,7 @@ class GuardAccessibilityService : AccessibilityService() {
     private var lastShortFormToastMillis = 0L
 
     override fun onServiceConnected() {
+        running = this
         overlay = TimerOverlay(this)
         scope.launch { container.settingsRepository.settings.collect { settings = it } }
         scope.launch { tick() }
@@ -54,6 +56,7 @@ class GuardAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
+        if (running === this) running = null
         if (::overlay.isInitialized) overlay.hide()
         scope.cancel()
         super.onDestroy()
@@ -151,10 +154,17 @@ class GuardAccessibilityService : AccessibilityService() {
         }
     }
 
-    private companion object {
-        const val TICK_MILLIS = 1_000L
-        const val STRICT_RECHECK_SECONDS = 60
-        const val SHORT_FORM_THROTTLE_MILLIS = 400L
-        const val SHORT_FORM_TOAST_GAP_MILLIS = 3_000L
+    companion object {
+        @Volatile
+        private var running: GuardAccessibilityService? = null
+
+        fun lockScreen(): Boolean =
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+                running?.performGlobalAction(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN) == true
+
+        private const val TICK_MILLIS = 1_000L
+        private const val STRICT_RECHECK_SECONDS = 60
+        private const val SHORT_FORM_THROTTLE_MILLIS = 400L
+        private const val SHORT_FORM_TOAST_GAP_MILLIS = 3_000L
     }
 }

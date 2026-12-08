@@ -29,7 +29,7 @@ fun DigestScreen(entries: List<DigestEntry>, onClear: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .systemBarsPadding()
-            .padding(horizontal = 32.dp, vertical = 24.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         item { SectionTitle(stringResource(R.string.notification_digest)) }
         if (entries.isEmpty()) {

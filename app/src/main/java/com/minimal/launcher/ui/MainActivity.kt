@@ -8,6 +8,12 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.LaunchedEffect
@@ -19,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.minimal.launcher.MinimalApp
+import com.minimal.launcher.R
 import com.minimal.launcher.domain.SwipeDirection
 import com.minimal.launcher.ui.digest.DigestScreen
 import com.minimal.launcher.ui.drawer.DrawerScreen
@@ -75,7 +82,18 @@ class MainActivity : ComponentActivity() {
 
     @androidx.compose.runtime.Composable
     private fun CurrentScreen(state: LauncherUiState, widgets: HomeWidgets) {
-        when (screen) {
+        AnimatedContent(
+            targetState = screen,
+            transitionSpec = {
+                (fadeIn(tween(220)) + slideInVertically(tween(260)) { it / 20 }) togetherWith fadeOut(tween(120))
+            },
+            label = "screen",
+        ) { target -> ScreenContent(target, state, widgets) }
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun ScreenContent(target: Screen, state: LauncherUiState, widgets: HomeWidgets) {
+        when (target) {
             Screen.HOME -> HomeScreen(
                 favourites = state.favourites,
                 widgets = widgets,
@@ -88,7 +106,7 @@ class MainActivity : ComponentActivity() {
                 onOpenSettings = { screen = Screen.SETTINGS },
                 onRemoveFavourite = launcherViewModel::toggleFavourite,
                 onMoveFavourite = launcherViewModel::moveFavourite,
-                onAppInfo = launcherViewModel::openAppInfo,
+                onDoubleTap = if (state.settings.doubleTapToLock) ::lockScreen else null,
             )
             Screen.DRAWER -> DrawerScreen(
                 apps = state.drawerApps,
@@ -112,10 +130,10 @@ class MainActivity : ComponentActivity() {
             )
             Screen.SETTINGS, Screen.INSIGHTS -> Column(modifier = Modifier.statusBarsPadding()) {
                 HubTabs(
-                    selected = if (screen == Screen.INSIGHTS) HubTab.USAGE else HubTab.SETTINGS,
+                    selected = if (target == Screen.INSIGHTS) HubTab.USAGE else HubTab.SETTINGS,
                     onSelect = ::openHubTab,
                 )
-                if (screen == Screen.INSIGHTS) {
+                if (target == Screen.INSIGHTS) {
                     val insights by settingsViewModel.insights.collectAsStateWithLifecycle()
                     InsightsScreen(insights, onGrantAccess = settingsViewModel::openUsageAccessSettings)
                 } else {
@@ -168,6 +186,12 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val ACTION_SHOW_BLOCKED = "com.minimal.launcher.SHOW_BLOCKED"
         const val EXTRA_PACKAGE = "package"
+    }
+
+    private fun lockScreen() {
+        if (!launcherViewModel.lockScreen()) {
+            Toast.makeText(this, R.string.lock_needs_accessibility, Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun openHubTab(tab: HubTab) {

@@ -47,6 +47,7 @@ data class LauncherSettings(
     val clockFormat: ClockFormat = ClockFormat.SYSTEM,
     val homeAlignment: HomeAlignment = HomeAlignment.START,
     val homeTextSize: HomeTextSize = HomeTextSize.MEDIUM,
+    val doubleTapToLock: Boolean = true,
 ) {
     fun homeAppearance() = HomeAppearance(
         showClock = homeShowClock,

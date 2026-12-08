@@ -4,6 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,7 +38,7 @@ fun InsightsScreen(state: InsightsState, onGrantAccess: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .systemBarsPadding()
-            .padding(horizontal = 32.dp, vertical = 24.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         item { SectionTitle(stringResource(R.string.screen_time)) }
         if (!state.hasAccess) {
@@ -43,8 +46,16 @@ fun InsightsScreen(state: InsightsState, onGrantAccess: () -> Unit) {
             return@LazyColumn
         }
         item {
-            Text(text = state.today.toShortText(), style = MaterialTheme.typography.displayLarge)
-            Caption(stringResource(R.string.today))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.large)
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .padding(24.dp),
+            ) {
+                Caption(stringResource(R.string.today))
+                Text(text = state.today.toShortText(), style = MaterialTheme.typography.displayMedium)
+            }
         }
         item { SectionTitle(stringResource(R.string.last_7_days)) }
         val longest = state.week.maxOfOrNull { it.second }?.takeIf { !it.isZero } ?: Duration.ofMinutes(1)
@@ -60,7 +71,10 @@ fun InsightsScreen(state: InsightsState, onGrantAccess: () -> Unit) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 8.dp),
+                    .padding(vertical = 2.dp)
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(text = label, style = MaterialTheme.typography.bodyLarge)
@@ -75,17 +89,24 @@ private fun DayBar(label: String, total: Duration, fraction: Float) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
+            .padding(horizontal = 8.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(text = label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(40.dp))
-        Box(modifier = Modifier.weight(1f)) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(10.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(fraction.coerceIn(0.02f, 1f))
-                    .height(8.dp)
-                    .background(MaterialTheme.colorScheme.onBackground),
+                    .fillMaxWidth(fraction.coerceIn(0.03f, 1f))
+                    .height(10.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
             )
         }
         Caption(total.toShortText(), modifier = Modifier.width(64.dp))
