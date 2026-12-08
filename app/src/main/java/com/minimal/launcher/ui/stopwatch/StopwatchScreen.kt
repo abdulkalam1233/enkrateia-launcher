@@ -30,6 +30,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.BoxWithConstraints
 import com.minimal.launcher.R
 import com.minimal.launcher.domain.Stopwatch
 import com.minimal.launcher.domain.formatStopwatch
@@ -41,7 +47,7 @@ fun StopwatchScreen(stopwatch: Stopwatch, onChange: (Stopwatch) -> Unit) {
         now = SystemClock.elapsedRealtime()
         while (stopwatch.isRunning) withFrameMillis { now = SystemClock.elapsedRealtime() }
     }
-    val tabular = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum")
+    val tabular = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum", fontWeight = FontWeight.Light)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -54,11 +60,7 @@ fun StopwatchScreen(stopwatch: Stopwatch, onChange: (Stopwatch) -> Unit) {
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(
-            text = formatStopwatch(stopwatch.elapsed(now)),
-            style = tabular,
-            modifier = Modifier.padding(top = 24.dp, bottom = 24.dp),
-        )
+        ElapsedTime(formatStopwatch(stopwatch.elapsed(now)), tabular)
         LazyColumn(modifier = Modifier.weight(1f)) {
             itemsIndexed(stopwatch.laps.asReversed()) { index, total ->
                 val number = stopwatch.laps.size - index
@@ -121,3 +123,19 @@ private fun Pill(
         Text(text, style = MaterialTheme.typography.titleMedium, color = if (enabled) content else content.copy(alpha = 0.4f))
     }
 }
+
+@Composable
+private fun ElapsedTime(text: String, style: TextStyle) {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)) {
+        val fitting = with(LocalDensity.current) { (maxWidth / (text.length * DIGIT_WIDTH_EM)).toSp() }
+        Text(
+            text = text,
+            style = style.copy(fontSize = minOf(fitting.value, MAX_TIME_SP).sp, lineHeight = TextUnit.Unspecified),
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
+private const val DIGIT_WIDTH_EM = 0.62f
+private const val MAX_TIME_SP = 88f
