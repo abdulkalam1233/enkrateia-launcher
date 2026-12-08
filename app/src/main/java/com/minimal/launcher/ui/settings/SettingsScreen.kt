@@ -180,7 +180,7 @@ fun SettingsScreen(
         item { SectionTitle(stringResource(R.string.app_timer)) }
         item {
             SettingsGroup {
-                ToggleRow(stringResource(R.string.show_open_timer), settings.showOpenTimer) { enabled ->
+                ToggleRow(stringResource(R.string.show_open_timer), settings.showOpenTimer, stringResource(R.string.show_open_timer_detail)) { enabled ->
                     viewModel.update { it.copy(showOpenTimer = enabled) }
                 }
                 if (!settings.showOpenTimer) {
