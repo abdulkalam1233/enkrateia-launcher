@@ -64,8 +64,9 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(Unit) {
                     settingsViewModel.messages.collect { Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show() }
                 }
-                BackHandler(enabled = screen != Screen.HOME || gate != null) {
-                    if (gate != null) launcherViewModel.dismissGate() else navigateBack()
+                BackHandler {
+                    if (gate != null) launcherViewModel.dismissGate()
+                    else if (screen != Screen.HOME) navigateBack()
                 }
 
                 val currentGate = gate
