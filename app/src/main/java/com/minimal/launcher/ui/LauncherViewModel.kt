@@ -10,7 +10,7 @@ import com.minimal.launcher.domain.LaunchDecision
 import com.minimal.launcher.domain.LaunchGate
 import com.minimal.launcher.domain.LauncherSettings
 import com.minimal.launcher.domain.SwipeDirection
-import com.minimal.launcher.data.QuickApp
+import com.minimal.launcher.domain.QuickAction
 import com.minimal.launcher.service.GuardAccessibilityService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -120,10 +120,15 @@ class LauncherViewModel(private val container: AppContainer) : ViewModel() {
         swipeApps.value[direction]?.let(::requestLaunch)
     }
 
-    fun openQuickApp(app: QuickApp) {
-        container.systemActions.quickAppPackage(app)?.let(container.sessionTracker::allowTemporarily)
-        container.systemActions.openQuickApp(app)
+    val torchOn: StateFlow<Boolean> = container.torch.isOn
+
+    fun openExternalQuickAction(action: QuickAction) {
+        val intent = container.systemActions.externalIntent(action) ?: return
+        container.systemActions.packageFor(intent)?.let(container.sessionTracker::allowTemporarily)
+        container.systemActions.start(intent)
     }
+
+    fun toggleTorch() = container.torch.toggle()
 
     fun openAppInfo(app: DisplayedApp) = container.systemActions.openAppInfo(app.app)
 

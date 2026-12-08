@@ -67,9 +67,7 @@ data class LauncherSettings(
     val dnsProvider: DnsProvider = DnsProvider.ADGUARD,
     val customDnsHost: String = "",
     val showHomeSettingsButton: Boolean = true,
-    val showHomeCameraButton: Boolean = true,
-    val showHomeStopwatchButton: Boolean = true,
-    val showHomeCalculatorButton: Boolean = true,
+    val quickActions: List<QuickAction> = DEFAULT_QUICK_ACTIONS,
     val homeShowClock: Boolean = true,
     val homeShowDate: Boolean = true,
     val clockFormat: ClockFormat = ClockFormat.SYSTEM,
@@ -85,9 +83,7 @@ data class LauncherSettings(
         clockStyle = clockStyle,
         textSize = homeTextSize,
         showSettingsButton = showHomeSettingsButton,
-        showCameraButton = showHomeCameraButton,
-        showStopwatchButton = showHomeStopwatchButton,
-        showCalculatorButton = showHomeCalculatorButton,
+        quickActions = quickActions,
     )
 
     fun moveFavourite(key: String, offset: Int): LauncherSettings {

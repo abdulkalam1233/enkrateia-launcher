@@ -43,7 +43,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import com.minimal.launcher.R
-import com.minimal.launcher.data.QuickApp
+import com.minimal.launcher.domain.QuickAction
+import com.minimal.launcher.ui.components.icon
+import com.minimal.launcher.ui.components.label
 import com.minimal.launcher.domain.ClockFormat
 import com.minimal.launcher.domain.ClockStyle
 import com.minimal.launcher.domain.DisplayedApp
@@ -67,8 +69,8 @@ fun HomeScreen(
     onSwipeLeft: () -> Unit,
     onSwipeRight: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenQuickApp: (QuickApp) -> Unit,
-    onOpenStopwatch: () -> Unit,
+    onQuickAction: (QuickAction) -> Unit,
+    torchOn: Boolean,
     onRemoveFavourite: (DisplayedApp) -> Unit,
     onMoveFavourite: (DisplayedApp, Int) -> Unit,
     onDoubleTap: (() -> Unit)?,
@@ -156,20 +158,15 @@ fun HomeScreen(
             }
         }
         Spacer(modifier = Modifier.weight(1f))
-        if (appearance.showCameraButton || appearance.showCalculatorButton || appearance.showStopwatchButton || appearance.showSettingsButton) {
+        if (appearance.quickActions.isNotEmpty() || appearance.showSettingsButton) {
             Row(modifier = Modifier.fillMaxWidth()) {
-                if (appearance.showCameraButton) {
-                    HomeCornerButton(R.drawable.ic_camera, stringResource(R.string.camera)) { onOpenQuickApp(QuickApp.CAMERA) }
-                }
-                if (appearance.showCalculatorButton) {
-                    HomeCornerButton(R.drawable.ic_calculator, stringResource(R.string.calculator)) { onOpenQuickApp(QuickApp.CALCULATOR) }
-                }
-                if (appearance.showStopwatchButton) {
-                    HomeCornerButton(R.drawable.ic_stopwatch, stringResource(R.string.stopwatch), onOpenStopwatch)
+                appearance.quickActions.forEach { action ->
+                    val active = action == QuickAction.FLASHLIGHT && torchOn
+                    HomeCornerButton(action.icon(), stringResource(action.label()), active) { onQuickAction(action) }
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 if (appearance.showSettingsButton) {
-                    HomeCornerButton(R.drawable.ic_settings, stringResource(R.string.settings), onOpenSettings)
+                    HomeCornerButton(R.drawable.ic_settings, stringResource(R.string.settings), onClick = onOpenSettings)
                 }
             }
         }
@@ -274,12 +271,12 @@ private fun TextStyle.scaled(scale: Float) = copy(
 )
 
 @Composable
-private fun HomeCornerButton(icon: Int, description: String, onClick: () -> Unit) {
+private fun HomeCornerButton(icon: Int, description: String, active: Boolean = false, onClick: () -> Unit) {
     IconButton(onClick = onClick) {
         Icon(
             painter = painterResource(icon),
             contentDescription = description,
-            tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
+            tint = MaterialTheme.colorScheme.onBackground.copy(alpha = if (active) 1f else 0.5f),
         )
     }
 }

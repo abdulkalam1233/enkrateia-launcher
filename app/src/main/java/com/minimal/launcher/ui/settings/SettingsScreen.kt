@@ -6,6 +6,14 @@ import androidx.compose.foundation.layout.imePadding
 import com.minimal.launcher.ui.components.LocalSettingsQuery
 import com.minimal.launcher.ui.components.SettingsSearchField
 import androidx.activity.compose.rememberLauncherForActivityResult
+import com.minimal.launcher.ui.components.label
+import com.minimal.launcher.ui.components.icon
+import com.minimal.launcher.domain.move
+import com.minimal.launcher.domain.toggle
+import com.minimal.launcher.domain.QuickAction
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Checkbox
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
@@ -65,7 +73,7 @@ import com.minimal.launcher.ui.components.Footnote
 import com.minimal.launcher.ui.components.TextInputDialog
 import com.minimal.launcher.ui.components.ToggleRow
 
-private enum class SettingsDialog { FAVOURITES, ADD_FAVOURITE, DNS_PROVIDER, OPEN_TIMER_APPS, SESSION_TIMER_APPS, PAUSE_APPS, SWIPE_LEFT, SWIPE_RIGHT, ALLOWLIST, CITY, INTENTION, QUOTES, RESTORE_CONFIRM }
+private enum class SettingsDialog { FAVOURITES, ADD_FAVOURITE, DNS_PROVIDER, OPEN_TIMER_APPS, SESSION_TIMER_APPS, PAUSE_APPS, SWIPE_LEFT, SWIPE_RIGHT, ALLOWLIST, CITY, INTENTION, QUOTES, QUICK_BUTTONS, RESTORE_CONFIRM }
 
 @Composable
 fun SettingsScreen(
@@ -140,17 +148,11 @@ fun SettingsScreen(
                     settings.showHomeSettingsButton,
                     stringResource(R.string.show_home_settings_button_detail),
                 ) { show -> viewModel.update { it.copy(showHomeSettingsButton = show) } }
-                ToggleRow(
-                    stringResource(R.string.show_home_camera_button),
-                    settings.showHomeCameraButton,
-                    stringResource(R.string.show_home_camera_button_detail),
-                ) { show -> viewModel.update { it.copy(showHomeCameraButton = show) } }
-                ToggleRow(stringResource(R.string.show_home_calculator_button), settings.showHomeCalculatorButton) { show ->
-                    viewModel.update { it.copy(showHomeCalculatorButton = show) }
-                }
-                ToggleRow(stringResource(R.string.show_home_stopwatch_button), settings.showHomeStopwatchButton) { show ->
-                    viewModel.update { it.copy(showHomeStopwatchButton = show) }
-                }
+                SettingRow(
+                    stringResource(R.string.quick_buttons),
+                    "${settings.quickActions.size}",
+                    detail = stringResource(R.string.quick_buttons_detail),
+                ) { dialog = SettingsDialog.QUICK_BUTTONS }
             }
         }
         item { SectionTitle(stringResource(R.string.gestures)) }
@@ -426,6 +428,12 @@ fun SettingsScreen(
             onRemove = { text -> viewModel.updateLockWallpaper { it.copy(lockWallpaper = it.lockWallpaper.removeQuote(text)) } },
             onDismiss = { dialog = null },
         )
+        SettingsDialog.QUICK_BUTTONS -> QuickButtonsDialog(
+            selected = settings.quickActions,
+            onToggle = { action -> viewModel.update { it.copy(quickActions = it.quickActions.toggle(action)) } },
+            onMove = { action, offset -> viewModel.update { it.copy(quickActions = it.quickActions.move(action, offset)) } },
+            onDismiss = { dialog = null },
+        )
         SettingsDialog.RESTORE_CONFIRM -> AlertDialog(
             onDismissRequest = { dialog = null },
             text = { Text(stringResource(R.string.restore_confirm)) },
@@ -590,6 +598,42 @@ private fun QuotesDialog(
                             TextButton(onClick = { onRemove(quote) }) {
                                 Text("✕", color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) } },
+    )
+}
+
+@Composable
+private fun QuickButtonsDialog(
+    selected: List<QuickAction>,
+    onToggle: (QuickAction) -> Unit,
+    onMove: (QuickAction, Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val ordered = selected + QuickAction.entries.filterNot { it in selected }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.quick_buttons)) },
+        text = {
+            Column {
+                ordered.forEach { action ->
+                    val index = selected.indexOf(action)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Checkbox(checked = index >= 0, onCheckedChange = { onToggle(action) })
+                        Icon(
+                            painter = painterResource(action.icon()),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(end = 12.dp),
+                        )
+                        Text(stringResource(action.label()), modifier = Modifier.weight(1f))
+                        if (index >= 0) {
+                            TextButton(enabled = index > 0, onClick = { onMove(action, -1) }) { Text("↑") }
+                            TextButton(enabled = index < selected.lastIndex, onClick = { onMove(action, 1) }) { Text("↓") }
                         }
                     }
                 }

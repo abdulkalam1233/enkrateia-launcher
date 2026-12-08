@@ -7,9 +7,11 @@ import android.content.Intent
 import android.content.pm.LauncherApps
 import android.net.Uri
 import android.os.Process
+import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Settings
 import com.minimal.launcher.domain.InstalledApp
+import com.minimal.launcher.domain.QuickAction
 
 class SystemActions(
     private val context: Context,
@@ -20,10 +22,17 @@ class SystemActions(
         launcherApps.startMainActivity(app.component(), Process.myUserHandle(), null, null)
     }
 
-    fun quickAppPackage(app: QuickApp): String? = app.intent().resolveActivity(context.packageManager)?.packageName
+    fun externalIntent(action: QuickAction): Intent? = when (action) {
+        QuickAction.CAMERA -> Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
+        QuickAction.PHONE -> Intent(Intent.ACTION_DIAL)
+        QuickAction.ALARMS -> Intent(AlarmClock.ACTION_SHOW_ALARMS)
+        QuickAction.FLASHLIGHT, QuickAction.STOPWATCH, QuickAction.TIMER -> null
+    }
 
-    fun openQuickApp(app: QuickApp): Boolean =
-        runCatching { context.startActivity(app.intent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+    fun packageFor(intent: Intent): String? = intent.resolveActivity(context.packageManager)?.packageName
+
+    fun start(intent: Intent): Boolean =
+        runCatching { context.startActivity(Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
 
     fun openAppInfo(app: InstalledApp) {
         launcherApps.startAppDetailsActivity(app.component(), Process.myUserHandle(), null, null)
@@ -50,7 +59,3 @@ class SystemActions(
     private fun InstalledApp.component() = ComponentName(packageName, activityName)
 }
 
-enum class QuickApp(val intent: () -> Intent) {
-    CAMERA({ Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA) }),
-    CALCULATOR({ Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALCULATOR) }),
-}

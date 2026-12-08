@@ -204,15 +204,18 @@
     <string name="not_now">Not now</string>
     <string name="copied">Copied</string>
     <string name="camera">Camera</string>
-    <string name="show_home_camera_button">Camera on home screen</string>
-    <string name="show_home_camera_button_detail">Opens the camera straight away, with no pause</string>
     <string name="stopwatch">Stopwatch</string>
-    <string name="show_home_stopwatch_button">Stopwatch on home screen</string>
     <string name="start">Start</string>
     <string name="pause">Pause</string>
     <string name="lap">Lap</string>
     <string name="reset">Reset</string>
     <string name="lap_number">Lap %1$d</string>
-    <string name="calculator">Calculator</string>
-    <string name="show_home_calculator_button">Calculator on home screen</string>
+    <string name="quick_buttons">Quick buttons</string>
+    <string name="quick_buttons_detail">Icons at the bottom of the home screen. Choose which ones and their order</string>
+    <string name="flashlight">Flashlight</string>
+    <string name="timer">Timer</string>
+    <string name="phone">Phone</string>
+    <string name="alarms">Alarms</string>
+    <string name="timer_channel">Timer</string>
+    <string name="timer_done_title">Time\'s up</string>
 </resources>

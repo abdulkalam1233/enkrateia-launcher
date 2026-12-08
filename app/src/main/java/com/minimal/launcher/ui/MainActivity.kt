@@ -30,7 +30,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.minimal.launcher.R
 import com.minimal.launcher.domain.SwipeDirection
-import com.minimal.launcher.data.QuickApp
+import com.minimal.launcher.domain.QuickAction
+import com.minimal.launcher.ui.timer.TimerScreen
 import com.minimal.launcher.ui.digest.DigestScreen
 import com.minimal.launcher.ui.drawer.DrawerScreen
 import com.minimal.launcher.ui.focus.FocusScreen
@@ -44,7 +45,7 @@ import com.minimal.launcher.ui.settings.SettingsScreen
 import com.minimal.launcher.ui.stopwatch.StopwatchScreen
 import com.minimal.launcher.ui.theme.MinimalTheme
 
-enum class Screen { HOME, DRAWER, SETTINGS, INSIGHTS, FOCUS, DIGEST, STOPWATCH }
+enum class Screen { HOME, DRAWER, SETTINGS, INSIGHTS, FOCUS, DIGEST, STOPWATCH, TIMER }
 
 class MainActivity : ComponentActivity() {
 
@@ -116,8 +117,8 @@ class MainActivity : ComponentActivity() {
                 onSwipeLeft = { launcherViewModel.launchSwipeApp(SwipeDirection.LEFT) },
                 onSwipeRight = { launcherViewModel.launchSwipeApp(SwipeDirection.RIGHT) },
                 onOpenSettings = { screen = Screen.SETTINGS },
-                onOpenQuickApp = launcherViewModel::openQuickApp,
-                onOpenStopwatch = { screen = Screen.STOPWATCH },
+                onQuickAction = ::onQuickAction,
+                torchOn = launcherViewModel.torchOn.collectAsStateWithLifecycle().value,
                 onRemoveFavourite = launcherViewModel::toggleFavourite,
                 onMoveFavourite = launcherViewModel::moveFavourite,
                 onDoubleTap = if (state.settings.doubleTapToLock) ::lockScreen else null,
@@ -174,6 +175,14 @@ class MainActivity : ComponentActivity() {
                 val stopwatch by stopwatchState.collectAsStateWithLifecycle()
                 StopwatchScreen(stopwatch, onChange = { stopwatchState.value = it })
             }
+            Screen.TIMER -> {
+                val container = (application as MinimalApp).container
+                val timer by container.timer.collectAsStateWithLifecycle()
+                TimerScreen(timer, onChange = { updated ->
+                    container.timer.value = updated
+                    updated.endsAtMillis?.let(container.timerAlarm::schedule) ?: container.timerAlarm.cancel()
+                })
+            }
             Screen.DIGEST -> {
                 val entries by settingsViewModel.digest.collectAsStateWithLifecycle()
                 DigestScreen(entries, onClear = settingsViewModel::clearDigest)
@@ -208,6 +217,15 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_PACKAGE = "package"
         private const val SERVICE_BIND_ATTEMPTS = 10
         private const val SERVICE_BIND_POLL_MS = 150L
+    }
+
+    private fun onQuickAction(action: QuickAction) {
+        when (action) {
+            QuickAction.STOPWATCH -> screen = Screen.STOPWATCH
+            QuickAction.TIMER -> screen = Screen.TIMER
+            QuickAction.FLASHLIGHT -> launcherViewModel.toggleTorch()
+            QuickAction.CAMERA, QuickAction.PHONE, QuickAction.ALARMS -> launcherViewModel.openExternalQuickAction(action)
+        }
     }
 
     private fun lockScreen() {
