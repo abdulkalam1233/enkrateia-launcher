@@ -6,11 +6,13 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,19 +21,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import com.minimal.launcher.R
+import com.minimal.launcher.domain.ClockFormat
 import com.minimal.launcher.domain.DisplayedApp
+import com.minimal.launcher.domain.HomeAlignment
+import com.minimal.launcher.domain.HomeAppearance
 import com.minimal.launcher.ui.HomeWidgets
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
-import kotlin.math.abs
 import java.time.format.DateTimeFormatter
+import kotlin.math.abs
 
 private const val SWIPE_THRESHOLD_PX = 120f
 
@@ -39,25 +49,26 @@ private const val SWIPE_THRESHOLD_PX = 120f
 fun HomeScreen(
     favourites: List<DisplayedApp>,
     widgets: HomeWidgets,
+    appearance: HomeAppearance,
     onLaunch: (DisplayedApp) -> Unit,
     onSwipeUp: () -> Unit,
     onSwipeDown: () -> Unit,
     onSwipeLeft: () -> Unit,
     onSwipeRight: () -> Unit,
-    onLongPress: () -> Unit,
-    showSettingsButton: Boolean,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var drag by remember { mutableStateOf(Offset.Zero) }
+    val horizontal = appearance.alignment.toHorizontal()
+    val textAlign = appearance.alignment.toTextAlign()
+    val scale = appearance.textSize.scale
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .systemBarsPadding()
             .padding(horizontal = 32.dp, vertical = 48.dp)
-            .pointerInput(Unit) {
-                detectTapGestures(onLongPress = { onLongPress() })
-            }
+            .pointerInput(Unit) { detectTapGestures(onLongPress = { onOpenSettings() }) }
             .pointerInput(Unit) {
                 detectDragGestures(
                     onDragStart = { drag = Offset.Zero },
@@ -76,14 +87,16 @@ fun HomeScreen(
                     },
                 )
             },
+        horizontalAlignment = horizontal,
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        ClockHeader()
+        ClockHeader(appearance, horizontal)
         listOfNotNull(widgets.weather, widgets.nextEvent).forEach {
             Text(
                 text = it,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.scaled(scale),
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+                textAlign = textAlign,
             )
         }
         if (favourites.isEmpty()) {
@@ -91,41 +104,75 @@ fun HomeScreen(
                 text = stringResource(R.string.no_favourites),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                textAlign = textAlign,
             )
         }
         favourites.forEach { app ->
             Text(
                 text = app.label,
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineMedium.scaled(scale),
+                textAlign = textAlign,
                 modifier = Modifier.clickable { onLaunch(app) },
             )
         }
-        if (showSettingsButton) {
+        if (appearance.showSettingsButton) {
             Spacer(modifier = Modifier.weight(1f))
-            Text(
-                text = stringResource(R.string.settings),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
-                modifier = Modifier
-                    .align(Alignment.End)
-                    .clickable(onClick = onLongPress)
-                    .padding(8.dp),
-            )
+            IconButton(onClick = onOpenSettings, modifier = Modifier.align(Alignment.End)) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_settings),
+                    contentDescription = stringResource(R.string.settings),
+                    tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun ClockHeader() {
+private fun ClockHeader(appearance: HomeAppearance, horizontal: Alignment.Horizontal) {
+    if (!appearance.showClock && !appearance.showDate) return
     val now by produceState(LocalDateTime.now()) {
         while (true) {
             delay(1_000)
             value = LocalDateTime.now()
         }
     }
-    Column {
-        val pattern = if (DateFormat.is24HourFormat(LocalContext.current)) "HH:mm" else "h:mm"
-        Text(text = now.format(DateTimeFormatter.ofPattern(pattern)), style = MaterialTheme.typography.displayLarge)
-        Text(text = now.format(DateTimeFormatter.ofPattern("EEEE, d MMMM")), style = MaterialTheme.typography.bodyLarge)
+    val systemUses24Hour = DateFormat.is24HourFormat(LocalContext.current)
+    Column(horizontalAlignment = horizontal, modifier = Modifier.fillMaxWidth()) {
+        if (appearance.showClock) {
+            Text(
+                text = now.format(DateTimeFormatter.ofPattern(clockPattern(appearance.clockFormat, systemUses24Hour))),
+                style = MaterialTheme.typography.displayLarge.scaled(appearance.textSize.scale),
+            )
+        }
+        if (appearance.showDate) {
+            Text(
+                text = now.format(DateTimeFormatter.ofPattern("EEEE, d MMMM")),
+                style = MaterialTheme.typography.bodyLarge.scaled(appearance.textSize.scale),
+            )
+        }
     }
+}
+
+private fun clockPattern(format: ClockFormat, systemUses24Hour: Boolean) = when (format) {
+    ClockFormat.TWELVE_HOUR -> "h:mm"
+    ClockFormat.TWENTY_FOUR_HOUR -> "HH:mm"
+    ClockFormat.SYSTEM -> if (systemUses24Hour) "HH:mm" else "h:mm"
+}
+
+private fun TextStyle.scaled(scale: Float) = copy(
+    fontSize = if (fontSize.isSpecified) fontSize * scale else fontSize,
+    lineHeight = if (lineHeight.isSpecified) lineHeight * scale else lineHeight,
+)
+
+private fun HomeAlignment.toHorizontal() = when (this) {
+    HomeAlignment.START -> Alignment.Start
+    HomeAlignment.CENTER -> Alignment.CenterHorizontally
+    HomeAlignment.END -> Alignment.End
+}
+
+private fun HomeAlignment.toTextAlign() = when (this) {
+    HomeAlignment.START -> TextAlign.Start
+    HomeAlignment.CENTER -> TextAlign.Center
+    HomeAlignment.END -> TextAlign.End
 }

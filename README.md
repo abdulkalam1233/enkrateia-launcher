@@ -1,4 +1,4 @@
-# Minimal Launcher
+# Dumb Phone
 
 A text-only Android home-screen launcher with screen-time tools. Kotlin + Jetpack Compose, single `:app` module, no network except the weather lookup.
 
@@ -14,7 +14,7 @@ source tools/env.sh             # each new terminal
 
 The APK is also written to `app/build/outputs/apk/debug/app-debug.apk`.
 
-Press Home on the phone and choose **Minimal** as the default launcher.
+Press Home on the phone and choose **Dumb Phone** as the default launcher.
 
 To remove things:
 
@@ -54,7 +54,7 @@ adb shell pm grant com.minimal.launcher android.permission.WRITE_SECURE_SETTINGS
 ## Known limits
 
 - Without strict mode, limits, pauses and focus blocks apply only when an app is opened from this launcher. Pauses and "how long" prompts always apply only to launches from this launcher.
-- Accessibility access on Android 13+: because the app is installed outside the Play Store, Android may grey out the switch. Open App info for Minimal Launcher, tap the ⋮ menu, choose **Allow restricted settings**, then try again.
+- Accessibility access on Android 13+: because the app is installed outside the Play Store, Android may grey out the switch. Open App info for Dumb Phone, tap the ⋮ menu, choose **Allow restricted settings**, then try again.
 - The Shorts and Reels blocker relies on YouTube and Instagram screen IDs (`ShortFormVideo` in `domain/Guard.kt`). If an app update changes them, the blocker stops working until the IDs are updated.
 - Ad blocking is DNS-based. It doesn't block ads that come from the same servers as the content, such as YouTube video ads.
 - Swipe down uses a hidden Android method and may do nothing on some phones.

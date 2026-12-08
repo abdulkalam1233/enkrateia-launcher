@@ -8,7 +8,12 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
+import com.minimal.launcher.ui.components.HubTab
+import com.minimal.launcher.ui.components.HubTabs
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -74,13 +79,13 @@ class MainActivity : ComponentActivity() {
             Screen.HOME -> HomeScreen(
                 favourites = state.favourites,
                 widgets = widgets,
+                appearance = state.settings.homeAppearance(),
                 onLaunch = launcherViewModel::requestLaunch,
                 onSwipeUp = { screen = Screen.DRAWER },
                 onSwipeDown = { launcherViewModel.expandNotificationShade() },
                 onSwipeLeft = { launcherViewModel.launchSwipeApp(SwipeDirection.LEFT) },
                 onSwipeRight = { launcherViewModel.launchSwipeApp(SwipeDirection.RIGHT) },
-                onLongPress = { screen = Screen.SETTINGS },
-                showSettingsButton = state.settings.showHomeSettingsButton,
+                onOpenSettings = { screen = Screen.SETTINGS },
             )
             Screen.DRAWER -> DrawerScreen(
                 apps = state.drawerApps,
@@ -102,15 +107,22 @@ class MainActivity : ComponentActivity() {
                 onToggleSessionTimer = launcherViewModel::toggleSessionTimer,
                 onOpenSettings = { launcherViewModel.clearQuery(); screen = Screen.SETTINGS },
             )
-            Screen.SETTINGS -> SettingsScreen(
-                viewModel = settingsViewModel,
-                onOpenInsights = { settingsViewModel.refreshInsights(); screen = Screen.INSIGHTS },
-                onOpenFocus = { screen = Screen.FOCUS },
-                onOpenDigest = { screen = Screen.DIGEST },
-            )
-            Screen.INSIGHTS -> {
-                val insights by settingsViewModel.insights.collectAsStateWithLifecycle()
-                InsightsScreen(insights, onGrantAccess = settingsViewModel::openUsageAccessSettings)
+            Screen.SETTINGS, Screen.INSIGHTS -> Column(modifier = Modifier.statusBarsPadding()) {
+                HubTabs(
+                    selected = if (screen == Screen.INSIGHTS) HubTab.USAGE else HubTab.SETTINGS,
+                    onSelect = ::openHubTab,
+                )
+                if (screen == Screen.INSIGHTS) {
+                    val insights by settingsViewModel.insights.collectAsStateWithLifecycle()
+                    InsightsScreen(insights, onGrantAccess = settingsViewModel::openUsageAccessSettings)
+                } else {
+                    SettingsScreen(
+                        viewModel = settingsViewModel,
+                        onOpenInsights = { openHubTab(HubTab.USAGE) },
+                        onOpenFocus = { screen = Screen.FOCUS },
+                        onOpenDigest = { screen = Screen.DIGEST },
+                    )
+                }
             }
             Screen.FOCUS -> {
                 val apps by settingsViewModel.everyApp.collectAsStateWithLifecycle()
@@ -155,9 +167,14 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_PACKAGE = "package"
     }
 
+    private fun openHubTab(tab: HubTab) {
+        if (tab == HubTab.USAGE) settingsViewModel.refreshInsights()
+        screen = if (tab == HubTab.USAGE) Screen.INSIGHTS else Screen.SETTINGS
+    }
+
     private fun navigateBack() {
         screen = when (screen) {
-            Screen.INSIGHTS, Screen.FOCUS, Screen.DIGEST -> Screen.SETTINGS
+            Screen.FOCUS, Screen.DIGEST -> Screen.SETTINGS
             else -> Screen.HOME
         }
         if (screen == Screen.HOME) launcherViewModel.clearQuery()

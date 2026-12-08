@@ -42,7 +42,28 @@ data class LauncherSettings(
     val dnsProvider: DnsProvider = DnsProvider.ADGUARD,
     val customDnsHost: String = "",
     val showHomeSettingsButton: Boolean = true,
+    val homeShowClock: Boolean = true,
+    val homeShowDate: Boolean = true,
+    val clockFormat: ClockFormat = ClockFormat.SYSTEM,
+    val homeAlignment: HomeAlignment = HomeAlignment.START,
+    val homeTextSize: HomeTextSize = HomeTextSize.MEDIUM,
 ) {
+    fun homeAppearance() = HomeAppearance(
+        showClock = homeShowClock,
+        showDate = homeShowDate,
+        clockFormat = clockFormat,
+        alignment = homeAlignment,
+        textSize = homeTextSize,
+        showSettingsButton = showHomeSettingsButton,
+    )
+
+    fun moveFavourite(key: String, offset: Int): LauncherSettings {
+        val from = favourites.indexOf(key)
+        val to = from + offset
+        if (from < 0 || to !in favourites.indices) return this
+        return copy(favourites = favourites.toMutableList().apply { add(to, removeAt(from)) })
+    }
+
     fun adBlockHost(): String? = dnsProvider.host ?: customDnsHost.trim().takeIf { it.isNotEmpty() }
 
     fun isFavourite(key: AppKey) = key.value in favourites

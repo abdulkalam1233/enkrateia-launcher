@@ -28,7 +28,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.minimal.launcher.R
 import com.minimal.launcher.data.GrayscaleController
+import com.minimal.launcher.domain.ClockFormat
+import com.minimal.launcher.domain.DisplayedApp
 import com.minimal.launcher.domain.DnsProvider
+import com.minimal.launcher.domain.HomeAlignment
+import com.minimal.launcher.domain.HomeTextSize
+import com.minimal.launcher.domain.next
 import com.minimal.launcher.domain.SwipeDirection
 import com.minimal.launcher.ui.SettingsViewModel
 import com.minimal.launcher.ui.components.AppPickerDialog
@@ -39,7 +44,7 @@ import com.minimal.launcher.ui.components.SettingRow
 import com.minimal.launcher.ui.components.TextInputDialog
 import com.minimal.launcher.ui.components.ToggleRow
 
-private enum class SettingsDialog { DNS_PROVIDER, OPEN_TIMER_APPS, SESSION_TIMER_APPS, SWIPE_LEFT, SWIPE_RIGHT, ALLOWLIST, GRAYSCALE_SETUP, CITY, INTENTION, RESTORE_CONFIRM }
+private enum class SettingsDialog { FAVOURITES, ADD_FAVOURITE, DNS_PROVIDER, OPEN_TIMER_APPS, SESSION_TIMER_APPS, SWIPE_LEFT, SWIPE_RIGHT, ALLOWLIST, GRAYSCALE_SETUP, CITY, INTENTION, RESTORE_CONFIRM }
 
 @Composable
 fun SettingsScreen(
@@ -76,8 +81,54 @@ fun SettingsScreen(
             .systemBarsPadding()
             .padding(horizontal = 32.dp, vertical = 24.dp),
     ) {
+        item { SectionTitle(stringResource(R.string.home_screen)) }
+        item {
+            SettingRow(stringResource(R.string.favourite_apps, settings.favourites.size)) { dialog = SettingsDialog.FAVOURITES }
+        }
+        item {
+            ToggleRow(stringResource(R.string.show_clock), settings.homeShowClock) { show ->
+                viewModel.update { it.copy(homeShowClock = show) }
+            }
+        }
+        item {
+            ToggleRow(stringResource(R.string.show_date), settings.homeShowDate) { show ->
+                viewModel.update { it.copy(homeShowDate = show) }
+            }
+        }
+        item {
+            SettingRow(stringResource(R.string.clock_format), stringResource(settings.clockFormat.label())) {
+                viewModel.update { it.copy(clockFormat = it.clockFormat.next(ClockFormat.values())) }
+            }
+        }
+        item {
+            SettingRow(stringResource(R.string.alignment), stringResource(settings.homeAlignment.label())) {
+                viewModel.update { it.copy(homeAlignment = it.homeAlignment.next(HomeAlignment.values())) }
+            }
+        }
+        item {
+            SettingRow(stringResource(R.string.text_size), stringResource(settings.homeTextSize.label())) {
+                viewModel.update { it.copy(homeTextSize = it.homeTextSize.next(HomeTextSize.values())) }
+            }
+        }
+        item {
+            SettingRow(stringResource(R.string.swipe_left), labelOf(settings.swipeLeftApp) ?: none) {
+                dialog = SettingsDialog.SWIPE_LEFT
+            }
+        }
+        item {
+            SettingRow(stringResource(R.string.swipe_right), labelOf(settings.swipeRightApp) ?: none) {
+                dialog = SettingsDialog.SWIPE_RIGHT
+            }
+        }
+        item {
+            ToggleRow(
+                stringResource(R.string.show_home_settings_button),
+                settings.showHomeSettingsButton,
+                stringResource(R.string.show_home_settings_button_detail),
+            ) { show -> viewModel.update { it.copy(showHomeSettingsButton = show) } }
+        }
+
         item { SectionTitle(stringResource(R.string.wellbeing)) }
-        item { SettingRow(stringResource(R.string.screen_time), onClick = onOpenInsights) }
         item { SettingRow(stringResource(R.string.focus_schedules), "${settings.focusSchedules.size}", onOpenFocus) }
         item { SettingRow(stringResource(R.string.notification_digest), onClick = onOpenDigest) }
         item {
@@ -191,23 +242,6 @@ fun SettingsScreen(
 
         item { SectionTitle(stringResource(R.string.general)) }
         item { SettingRow(stringResource(R.string.set_default_launcher), onClick = viewModel::openDefaultLauncherSettings) }
-        item {
-            ToggleRow(
-                stringResource(R.string.show_home_settings_button),
-                settings.showHomeSettingsButton,
-                stringResource(R.string.show_home_settings_button_detail),
-            ) { show -> viewModel.update { it.copy(showHomeSettingsButton = show) } }
-        }
-        item {
-            SettingRow(stringResource(R.string.swipe_left), labelOf(settings.swipeLeftApp) ?: none) {
-                dialog = SettingsDialog.SWIPE_LEFT
-            }
-        }
-        item {
-            SettingRow(stringResource(R.string.swipe_right), labelOf(settings.swipeRightApp) ?: none) {
-                dialog = SettingsDialog.SWIPE_RIGHT
-            }
-        }
         item { SettingRow(stringResource(R.string.backup)) { exportLauncher.launch("minimal-launcher-backup.json") } }
         item { SettingRow(stringResource(R.string.restore)) { restoreLauncher.launch(arrayOf("application/json", "text/plain")) } }
 
@@ -227,6 +261,21 @@ fun SettingsScreen(
                 onDismiss = { dialog = null },
             )
         }
+        SettingsDialog.FAVOURITES -> FavouritesDialog(
+            favourites = settings.favourites.mapNotNull { key -> everyApp.firstOrNull { it.key.value == key } },
+            onMove = { app, offset -> viewModel.update { it.moveFavourite(app.key.value, offset) } },
+            onRemove = { app -> viewModel.update { it.toggleFavourite(app.key) } },
+            onAdd = { dialog = SettingsDialog.ADD_FAVOURITE },
+            onDismiss = { dialog = null },
+        )
+        SettingsDialog.ADD_FAVOURITE -> AppPickerDialog(
+            apps = visibleApps.filterNot { it.isFavourite },
+            onPick = { app ->
+                app?.let { picked -> viewModel.update { it.toggleFavourite(picked.key) } }
+                dialog = SettingsDialog.FAVOURITES
+            },
+            onDismiss = { dialog = SettingsDialog.FAVOURITES },
+        )
         SettingsDialog.DNS_PROVIDER -> DnsProviderDialog(
             current = settings.dnsProvider,
             customHost = settings.customDnsHost,
@@ -343,5 +392,54 @@ private fun DnsProviderDialog(
         },
         confirmButton = { TextButton(onClick = { onConfirm(selected, host) }) { Text(stringResource(R.string.save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+private fun ClockFormat.label() = when (this) {
+    ClockFormat.SYSTEM -> R.string.follow_system
+    ClockFormat.TWELVE_HOUR -> R.string.clock_12
+    ClockFormat.TWENTY_FOUR_HOUR -> R.string.clock_24
+}
+
+private fun HomeAlignment.label() = when (this) {
+    HomeAlignment.START -> R.string.align_left
+    HomeAlignment.CENTER -> R.string.align_center
+    HomeAlignment.END -> R.string.align_right
+}
+
+private fun HomeTextSize.label() = when (this) {
+    HomeTextSize.SMALL -> R.string.size_small
+    HomeTextSize.MEDIUM -> R.string.size_medium
+    HomeTextSize.LARGE -> R.string.size_large
+}
+
+@Composable
+private fun FavouritesDialog(
+    favourites: List<DisplayedApp>,
+    onMove: (DisplayedApp, Int) -> Unit,
+    onRemove: (DisplayedApp) -> Unit,
+    onAdd: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.favourite_apps, favourites.size)) },
+        text = {
+            LazyColumn {
+                items(favourites, key = { it.key.value }) { app ->
+                    androidx.compose.foundation.layout.Row(
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(app.label, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { onMove(app, -1) }) { Text("↑") }
+                        TextButton(onClick = { onMove(app, 1) }) { Text("↓") }
+                        TextButton(onClick = { onRemove(app) }) { Text("✕") }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) } },
+        dismissButton = { TextButton(onClick = onAdd) { Text(stringResource(R.string.add_app)) } },
     )
 }
