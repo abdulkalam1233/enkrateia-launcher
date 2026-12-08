@@ -7,7 +7,7 @@ GRADLE_VERSION="9.4.1"
 CMDLINE_TOOLS_URL="https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip"
 JDK_URL="https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jdk/hotspot/normal/eclipse"
 GRADLE_URL="https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip"
-SDK_PACKAGES=("platform-tools" "platforms;android-37.0" "build-tools;37.0.0")
+SDK_PACKAGES=("platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "build-tools;36.0.0")
 
 mkdir -p "$TOOLCHAIN/downloads"
 cd "$TOOLCHAIN"
