@@ -171,4 +171,6 @@
     <string name="select_all_apps">Select all</string>
     <string name="clear_all_apps">Clear selection</string>
     <string name="selected_count">%1$d SELECTED</string>
+    <string name="search_settings">Search settings</string>
+    <string name="clear">Clear</string>
 </resources>

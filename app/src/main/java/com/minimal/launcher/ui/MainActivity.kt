@@ -127,6 +127,7 @@ class MainActivity : ComponentActivity() {
                 onToggleOpenTimer = launcherViewModel::toggleOpenTimer,
                 onToggleSessionTimer = launcherViewModel::toggleSessionTimer,
                 onOpenSettings = { launcherViewModel.clearQuery(); screen = Screen.SETTINGS },
+                onClose = ::goHome,
             )
             Screen.SETTINGS, Screen.INSIGHTS -> Column(modifier = Modifier.statusBarsPadding()) {
                 HubTabs(

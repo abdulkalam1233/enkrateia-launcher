@@ -9,10 +9,10 @@ Everything installs inside this folder (`.toolchain/`, git-ignored). No Android 
 ```
 tools/setup.sh                  # one time: JDK 21, Android SDK, Gradle wrapper (~2 GB of downloads and caches)
 source tools/env.sh             # each new terminal
-./gradlew installDebug          # build and install on the connected phone (USB debugging on)
+./gradlew installRelease        # build an optimised APK and install it on the connected phone (USB debugging on)
 ```
 
-The APK is also written to `app/build/outputs/apk/debug/app-debug.apk`.
+The APK is also written to `app/build/outputs/apk/release/app-release.apk`.
 
 Press Home on the phone and choose **Dumb Phone** as the default launcher.
 

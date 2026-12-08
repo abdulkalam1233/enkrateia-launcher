@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,6 +49,7 @@ import com.minimal.launcher.domain.DisplayedApp
 
 @Composable
 fun SectionTitle(text: String) {
+    if (isSearching()) return
     Text(
         text = text.uppercase(),
         style = MaterialTheme.typography.labelMedium,
@@ -77,8 +79,38 @@ fun Caption(text: String, modifier: Modifier = Modifier) {
 
 private val LocalInGroup = staticCompositionLocalOf { false }
 
+val LocalSettingsQuery = compositionLocalOf { "" }
+
 @Composable
-fun SettingsGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+private fun isSearching() = LocalSettingsQuery.current.isNotBlank()
+
+private val LocalSection = staticCompositionLocalOf<String?> { null }
+
+@Composable
+private fun matchesQuery(vararg texts: String?): Boolean {
+    val query = LocalSettingsQuery.current.trim()
+    if (query.isEmpty()) return true
+    return (texts.toList() + LocalSection.current).any { it != null && textMatches(it, query) }
+}
+
+private const val MIN_STEM = 4
+
+private fun textMatches(text: String, query: String): Boolean {
+    if (text.contains(query, ignoreCase = true)) return true
+    val words = text.lowercase().split(Regex("[^a-z0-9]+")).filter { it.length >= MIN_STEM }
+    return query.lowercase().split(Regex("\\s+")).all { term ->
+        words.any { word -> word.startsWith(term) || (term.length >= MIN_STEM && term.startsWith(word)) }
+    }
+}
+
+@Composable
+fun SettingsGroup(modifier: Modifier = Modifier, section: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    if (isSearching()) {
+        CompositionLocalProvider(LocalSection provides section) {
+            Column(modifier = modifier.fillMaxWidth(), content = content)
+        }
+        return
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -92,6 +124,7 @@ fun SettingsGroup(modifier: Modifier = Modifier, content: @Composable ColumnScop
 
 @Composable
 fun Footnote(text: String) {
+    if (isSearching()) return
     Caption(text, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp))
 }
 
@@ -122,6 +155,7 @@ private fun RowText(title: String, detail: String?, modifier: Modifier) {
 
 @Composable
 fun SettingRow(title: String, value: String? = null, detail: String? = null, onClick: () -> Unit) {
+    if (!matchesQuery(title, detail)) return
     RowCard(onClick) {
         RowText(title, detail, Modifier.weight(1f))
         value?.let {
@@ -145,6 +179,7 @@ fun SettingRow(title: String, value: String? = null, detail: String? = null, onC
 
 @Composable
 fun ToggleRow(title: String, checked: Boolean, detail: String? = null, onChange: (Boolean) -> Unit) {
+    if (!matchesQuery(title, detail)) return
     RowCard(onClick = { onChange(!checked) }) {
         RowText(title, detail, Modifier.weight(1f))
         Switch(
@@ -224,6 +259,28 @@ private fun SelectionBar(count: Int, allSelected: Boolean, onToggleAll: () -> Un
                 .background(MaterialTheme.colorScheme.outlineVariant),
         )
     }
+}
+
+@Composable
+fun SettingsSearchField(query: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    TextField(
+        value = query,
+        onValueChange = onChange,
+        placeholder = { Text(stringResource(R.string.search_settings), color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        singleLine = true,
+        shape = CircleShape,
+        textStyle = MaterialTheme.typography.bodyLarge,
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+        ),
+        trailingIcon = if (query.isEmpty()) null else {
+            { TextButton(onClick = { onChange("") }) { Text(stringResource(R.string.clear)) } }
+        },
+        modifier = modifier.fillMaxWidth(),
+    )
 }
 
 @Composable

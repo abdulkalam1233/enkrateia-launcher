@@ -1,5 +1,10 @@
 package com.minimal.launcher.ui.settings
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.imePadding
+import com.minimal.launcher.ui.components.LocalSettingsQuery
+import com.minimal.launcher.ui.components.SettingsSearchField
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Spacer
@@ -79,15 +84,19 @@ fun SettingsScreen(
     val labelOf = { packageOrKey: String? -> everyApp.firstOrNull { it.key.value == packageOrKey }?.label }
     val none = stringResource(R.string.none)
 
+    var query by rememberSaveable { mutableStateOf("") }
+    CompositionLocalProvider(LocalSettingsQuery provides query) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .systemBarsPadding()
+            .imePadding()
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
+        item(key = "search") { SettingsSearchField(query, { query = it }, Modifier.padding(top = 16.dp)) }
         item { SectionTitle(stringResource(R.string.home_screen)) }
         item {
-            SettingsGroup {
+            SettingsGroup(section = stringResource(R.string.home_screen)) {
                 SettingRow(stringResource(R.string.favourite_apps_title), "${settings.favourites.size}") { dialog = SettingsDialog.FAVOURITES }
                 SettingRow(stringResource(R.string.clock_style), stringResource(settings.clockStyle.label())) {
                     viewModel.update { it.copy(clockStyle = it.clockStyle.next(ClockStyle.values())) }
@@ -105,7 +114,7 @@ fun SettingsScreen(
         }
         item { SectionTitle(stringResource(R.string.layout)) }
         item {
-            SettingsGroup {
+            SettingsGroup(section = stringResource(R.string.layout)) {
                 SettingRow(stringResource(R.string.text_size), stringResource(settings.homeTextSize.label())) {
                     viewModel.update { it.copy(homeTextSize = it.homeTextSize.next(HomeTextSize.values())) }
                 }
@@ -118,7 +127,7 @@ fun SettingsScreen(
         }
         item { SectionTitle(stringResource(R.string.gestures)) }
         item {
-            SettingsGroup {
+            SettingsGroup(section = stringResource(R.string.gestures)) {
                 SettingRow(stringResource(R.string.swipe_left), labelOf(settings.swipeLeftApp) ?: none) { dialog = SettingsDialog.SWIPE_LEFT }
                 SettingRow(stringResource(R.string.swipe_right), labelOf(settings.swipeRightApp) ?: none) { dialog = SettingsDialog.SWIPE_RIGHT }
                 ToggleRow(stringResource(R.string.double_tap_lock), settings.doubleTapToLock, stringResource(R.string.double_tap_lock_detail)) { on ->
@@ -129,7 +138,7 @@ fun SettingsScreen(
 
         item { SectionTitle(stringResource(R.string.wellbeing)) }
         item {
-            SettingsGroup {
+            SettingsGroup(section = stringResource(R.string.wellbeing)) {
                 SettingRow(stringResource(R.string.focus_schedules), "${settings.focusSchedules.size}", onClick = onOpenFocus)
                 ToggleRow(stringResource(R.string.grayscale), settings.grayscaleEnabled) { enabled ->
                     if (!permissions.canControlGrayscale) dialog = SettingsDialog.GRAYSCALE_SETUP
@@ -140,7 +149,7 @@ fun SettingsScreen(
 
         item { SectionTitle(stringResource(R.string.notifications)) }
         item {
-            SettingsGroup {
+            SettingsGroup(section = stringResource(R.string.notifications)) {
                 ToggleRow(
                     title = stringResource(R.string.notification_filter),
                     checked = settings.notificationFilterEnabled,
@@ -158,7 +167,7 @@ fun SettingsScreen(
         item { SectionTitle(stringResource(R.string.blocking)) }
         if (!permissions.hasAccessibility) {
             item {
-                SettingsGroup {
+                SettingsGroup(section = stringResource(R.string.blocking)) {
                     SettingRow(stringResource(R.string.turn_on_accessibility), detail = stringResource(R.string.accessibility_powers)) {
                         viewModel.openAccessibilitySettings()
                     }
@@ -168,7 +177,7 @@ fun SettingsScreen(
             }
         }
         item {
-            SettingsGroup {
+            SettingsGroup(section = stringResource(R.string.blocking)) {
                 ToggleRow(stringResource(R.string.strict_mode), settings.strictMode, stringResource(R.string.strict_mode_detail)) { enabled ->
                     viewModel.update { it.copy(strictMode = enabled) }
                 }
@@ -179,7 +188,7 @@ fun SettingsScreen(
         }
         item { SectionTitle(stringResource(R.string.app_timer)) }
         item {
-            SettingsGroup {
+            SettingsGroup(section = stringResource(R.string.app_timer)) {
                 ToggleRow(stringResource(R.string.show_open_timer), settings.showOpenTimer, stringResource(R.string.show_open_timer_detail)) { enabled ->
                     viewModel.update { it.copy(showOpenTimer = enabled) }
                 }
@@ -205,7 +214,7 @@ fun SettingsScreen(
         }
         item { SectionTitle(stringResource(R.string.ad_blocking)) }
         item {
-            SettingsGroup {
+            SettingsGroup(section = stringResource(R.string.ad_blocking)) {
                 ToggleRow(stringResource(R.string.block_ads), settings.adBlockEnabled, stringResource(R.string.block_ads_detail)) { enabled ->
                     if (!viewModel.canWriteSecureSettings()) dialog = SettingsDialog.GRAYSCALE_SETUP
                     else viewModel.setAdBlock(enabled)
@@ -218,7 +227,7 @@ fun SettingsScreen(
 
         item { SectionTitle(stringResource(R.string.widgets)) }
         item {
-            SettingsGroup {
+            SettingsGroup(section = stringResource(R.string.widgets)) {
                 SettingRow(stringResource(R.string.weather_city), settings.weatherCity?.name ?: none) { dialog = SettingsDialog.CITY }
                 ToggleRow(stringResource(R.string.show_calendar), settings.showCalendar) { enabled ->
                     if (enabled && !permissions.hasCalendar) calendarPermission.launch(android.Manifest.permission.READ_CALENDAR)
@@ -229,7 +238,7 @@ fun SettingsScreen(
 
         item { SectionTitle(stringResource(R.string.lock_wallpaper)) }
         item {
-            SettingsGroup {
+            SettingsGroup(section = stringResource(R.string.lock_wallpaper)) {
                 ToggleRow(stringResource(R.string.lock_wallpaper_enabled), settings.lockWallpaper.enabled) { enabled ->
                     viewModel.updateLockWallpaper { it.copy(lockWallpaper = it.lockWallpaper.copy(enabled = enabled)) }
                 }
@@ -250,7 +259,7 @@ fun SettingsScreen(
 
         item { SectionTitle(stringResource(R.string.general)) }
         item {
-            SettingsGroup {
+            SettingsGroup(section = stringResource(R.string.general)) {
                 SettingRow(stringResource(R.string.set_default_launcher), onClick = viewModel::openDefaultLauncherSettings)
                 SettingRow(stringResource(R.string.backup)) { exportLauncher.launch("dumb-phone-backup.json") }
                 SettingRow(stringResource(R.string.restore)) { restoreLauncher.launch(arrayOf("application/json", "text/plain")) }
@@ -262,7 +271,7 @@ fun SettingsScreen(
             if (hiddenApps.isEmpty()) {
                 Footnote(stringResource(R.string.no_hidden_apps))
             } else {
-                SettingsGroup {
+                SettingsGroup(section = stringResource(R.string.hidden_apps)) {
                     hiddenApps.forEach { app ->
                         SettingRow(app.label, stringResource(R.string.unhide)) { viewModel.update { it.unhide(app.key) } }
                     }
@@ -270,6 +279,7 @@ fun SettingsScreen(
             }
         }
         item { Spacer(modifier = Modifier.height(32.dp)) }
+    }
     }
 
     when (dialog) {

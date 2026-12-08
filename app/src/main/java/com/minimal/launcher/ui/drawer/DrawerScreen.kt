@@ -36,6 +36,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -65,11 +71,15 @@ fun DrawerScreen(
     onToggleOpenTimer: (DisplayedApp) -> Unit,
     onToggleSessionTimer: (DisplayedApp) -> Unit,
     onOpenSettings: () -> Unit,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val closeThresholdPx = with(LocalDensity.current) { CLOSE_PULL_DISTANCE.toPx() }
+    val pullToClose = remember(onClose, closeThresholdPx) { PullDownToClose(closeThresholdPx, onClose) }
     Column(
         modifier = modifier
             .fillMaxSize()
+            .nestedScroll(pullToClose)
             .systemBarsPadding()
             .imePadding()
             .padding(horizontal = 20.dp),
@@ -122,6 +132,27 @@ fun DrawerScreen(
                 )
             }
         }
+    }
+}
+
+private val CLOSE_PULL_DISTANCE = 96.dp
+
+private class PullDownToClose(private val thresholdPx: Float, private val onClose: () -> Unit) : NestedScrollConnection {
+    private var pulled = 0f
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (source != NestedScrollSource.UserInput) return Offset.Zero
+        pulled = if (available.y > 0f) pulled + available.y else 0f
+        if (pulled >= thresholdPx) {
+            pulled = 0f
+            onClose()
+        }
+        return Offset.Zero
+    }
+
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+        pulled = 0f
+        return Velocity.Zero
     }
 }
 
