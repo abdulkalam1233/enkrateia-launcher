@@ -43,7 +43,7 @@ object FocusPolicy {
 
 sealed interface LaunchDecision {
     data object Allow : LaunchDecision
-    data class Pause(val seconds: Int) : LaunchDecision
+    data class Pause(val seconds: Int, val askDuration: Boolean) : LaunchDecision
     data class LimitReached(val used: Duration, val limit: Duration) : LaunchDecision
     data class FocusBlocked(val scheduleName: String) : LaunchDecision
 }
@@ -57,9 +57,14 @@ object LaunchGate {
             val limit = Duration.ofMinutes(minutes.toLong())
             if (usedToday >= limit) return LaunchDecision.LimitReached(usedToday, limit)
         }
-        if (packageName in settings.mindfulDelayPackages) return LaunchDecision.Pause(settings.mindfulDelaySeconds)
+        val pauseSeconds = if (packageName in settings.mindfulDelayPackages) settings.mindfulDelaySeconds else 0
+        val askDuration = packageName in settings.sessionTimerPackages
+        if (pauseSeconds > 0 || askDuration) return LaunchDecision.Pause(pauseSeconds, askDuration)
         return LaunchDecision.Allow
     }
+
+    fun blocksOutsideLauncher(decision: LaunchDecision) =
+        decision is LaunchDecision.LimitReached || decision is LaunchDecision.FocusBlocked
 }
 
 object NotificationFilterPolicy {

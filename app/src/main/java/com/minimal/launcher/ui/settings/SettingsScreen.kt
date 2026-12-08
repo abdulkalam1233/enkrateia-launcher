@@ -34,7 +34,7 @@ import com.minimal.launcher.ui.components.SettingRow
 import com.minimal.launcher.ui.components.TextInputDialog
 import com.minimal.launcher.ui.components.ToggleRow
 
-private enum class SettingsDialog { SWIPE_LEFT, SWIPE_RIGHT, ALLOWLIST, GRAYSCALE_SETUP, CITY, INTENTION, RESTORE_CONFIRM }
+private enum class SettingsDialog { OPEN_TIMER_APPS, SESSION_TIMER_APPS, SWIPE_LEFT, SWIPE_RIGHT, ALLOWLIST, GRAYSCALE_SETUP, CITY, INTENTION, RESTORE_CONFIRM }
 
 @Composable
 fun SettingsScreen(
@@ -95,6 +95,49 @@ fun SettingsScreen(
             ToggleRow(stringResource(R.string.grayscale), settings.grayscaleEnabled) { enabled ->
                 if (!permissions.canControlGrayscale) dialog = SettingsDialog.GRAYSCALE_SETUP
                 else viewModel.update { it.copy(grayscaleEnabled = enabled) }
+            }
+        }
+
+        item { SectionTitle(stringResource(R.string.blocking)) }
+        if (!permissions.hasAccessibility) {
+            item {
+                SettingRow(stringResource(R.string.permission_accessibility), stringResource(R.string.grant_accessibility)) {
+                    viewModel.openAccessibilitySettings()
+                }
+            }
+            item { Caption(stringResource(R.string.accessibility_restricted)) }
+        }
+        item {
+            ToggleRow(stringResource(R.string.strict_mode), settings.strictMode, stringResource(R.string.strict_mode_detail)) { enabled ->
+                viewModel.update { it.copy(strictMode = enabled) }
+            }
+        }
+        item {
+            ToggleRow(stringResource(R.string.block_short_videos), settings.blockShortVideos) { enabled ->
+                viewModel.update { it.copy(blockShortVideos = enabled) }
+            }
+        }
+        item {
+            ToggleRow(stringResource(R.string.show_open_timer), settings.showOpenTimer) { enabled ->
+                viewModel.update { it.copy(showOpenTimer = enabled) }
+            }
+        }
+        if (!settings.showOpenTimer) {
+            item {
+                SettingRow(stringResource(R.string.open_timer_apps, settings.openTimerPackages.size)) {
+                    dialog = SettingsDialog.OPEN_TIMER_APPS
+                }
+            }
+        }
+        item {
+            SettingRow(stringResource(R.string.ask_duration_apps, settings.sessionTimerPackages.size)) {
+                dialog = SettingsDialog.SESSION_TIMER_APPS
+            }
+        }
+        item {
+            ToggleRow(stringResource(R.string.block_ads), settings.adBlockEnabled, stringResource(R.string.block_ads_detail)) { enabled ->
+                if (!viewModel.canWriteSecureSettings()) dialog = SettingsDialog.GRAYSCALE_SETUP
+                else viewModel.setAdBlock(enabled)
             }
         }
 
@@ -167,6 +210,18 @@ fun SettingsScreen(
                 onDismiss = { dialog = null },
             )
         }
+        SettingsDialog.OPEN_TIMER_APPS -> MultiAppPickerDialog(
+            apps = everyApp,
+            selectedPackages = settings.openTimerPackages,
+            onConfirm = { selected -> viewModel.update { it.copy(openTimerPackages = selected) }; dialog = null },
+            onDismiss = { dialog = null },
+        )
+        SettingsDialog.SESSION_TIMER_APPS -> MultiAppPickerDialog(
+            apps = everyApp,
+            selectedPackages = settings.sessionTimerPackages,
+            onConfirm = { selected -> viewModel.update { it.copy(sessionTimerPackages = selected) }; dialog = null },
+            onDismiss = { dialog = null },
+        )
         SettingsDialog.ALLOWLIST -> MultiAppPickerDialog(
             apps = everyApp,
             selectedPackages = settings.notificationAllowlist,

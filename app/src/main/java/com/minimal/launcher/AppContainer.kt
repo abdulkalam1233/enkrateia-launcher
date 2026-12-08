@@ -11,6 +11,8 @@ import com.minimal.launcher.data.GrayscaleController
 import com.minimal.launcher.data.LimitNotifier
 import com.minimal.launcher.data.LockWallpaperApplier
 import com.minimal.launcher.data.PermissionChecker
+import com.minimal.launcher.data.PrivateDnsController
+import com.minimal.launcher.data.SessionTracker
 import com.minimal.launcher.data.SettingsRepository
 import com.minimal.launcher.data.SystemActions
 import com.minimal.launcher.data.UsageRepository
@@ -34,6 +36,8 @@ class AppContainer(private val context: Context) {
     val limitNotifier = LimitNotifier(context, usageRepository)
     val backupManager = BackupManager(context, settingsRepository)
     val permissionChecker = PermissionChecker(context, usageRepository, grayscaleController, calendarRepository)
+    val sessionTracker = SessionTracker()
+    val privateDnsController = PrivateDnsController(context)
 
     @Suppress("DEPRECATION")
     fun labelFor(packageName: String): String = runCatching {

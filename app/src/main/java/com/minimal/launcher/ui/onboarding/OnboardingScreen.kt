@@ -49,6 +49,9 @@ fun OnboardingScreen(viewModel: SettingsViewModel) {
         SettingRow(stringResource(R.string.permission_notification_access), status(permissions.hasNotificationAccess)) {
             viewModel.openNotificationAccessSettings()
         }
+        SettingRow(stringResource(R.string.permission_accessibility), status(permissions.hasAccessibility)) {
+            viewModel.openAccessibilitySettings()
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             SettingRow(stringResource(R.string.permission_post_notifications), status(permissions.canPostNotifications)) {
                 notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)

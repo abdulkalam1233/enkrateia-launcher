@@ -1,10 +1,12 @@
 package com.minimal.launcher.data
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
+import com.minimal.launcher.service.GuardAccessibilityService
 
 data class PermissionStatus(
     val isDefaultLauncher: Boolean = false,
@@ -13,6 +15,7 @@ data class PermissionStatus(
     val canPostNotifications: Boolean = false,
     val canControlGrayscale: Boolean = false,
     val hasCalendar: Boolean = false,
+    val hasAccessibility: Boolean = false,
 )
 
 class PermissionChecker(
@@ -28,11 +31,20 @@ class PermissionChecker(
         canPostNotifications = NotificationManagerCompat.from(context).areNotificationsEnabled(),
         canControlGrayscale = grayscaleController.canControl(),
         hasCalendar = calendarRepository.hasPermission(),
+        hasAccessibility = isGuardServiceEnabled(),
     )
 
     fun openUsageAccessSettings() = open(Settings.ACTION_USAGE_ACCESS_SETTINGS)
 
     fun openNotificationAccessSettings() = open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+
+    fun openAccessibilitySettings() = open(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+
+    private fun isGuardServiceEnabled(): Boolean {
+        val component = ComponentName(context, GuardAccessibilityService::class.java).flattenToString()
+        val enabled = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+        return enabled.split(':').any { it.equals(component, ignoreCase = true) }
+    }
 
     private fun isDefaultLauncher(): Boolean {
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)

@@ -34,6 +34,20 @@ class LimitNotifier(
     }
 
     @Suppress("MissingPermission")
+    fun notifySessionOver(label: String, minutes: Int) {
+        val manager = NotificationManagerCompat.from(context)
+        if (!manager.areNotificationsEnabled()) return
+        ensureChannel()
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentTitle(context.getString(R.string.session_over_title, label))
+            .setContentText(context.getString(R.string.session_over_text, minutes))
+            .setAutoCancel(true)
+            .build()
+        manager.notify(SESSION_NOTIFICATION_ID, notification)
+    }
+
+    @Suppress("MissingPermission")
     private fun post(manager: NotificationManagerCompat, id: Int, label: String, limit: Duration) {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
@@ -51,5 +65,6 @@ class LimitNotifier(
 
     private companion object {
         const val CHANNEL_ID = "limits"
+        const val SESSION_NOTIFICATION_ID = 7_001
     }
 }

@@ -59,7 +59,7 @@
     <string name="grant_notification_access">Allow notification access</string>
     <string name="grayscale">Grayscale screen</string>
     <string name="grayscale_setup_title">One-time setup</string>
-    <string name="grayscale_setup_text">Android only lets apps switch grayscale after a one-time grant from a computer. Enable USB debugging, connect the phone and run:</string>
+    <string name="grayscale_setup_text">Android only lets apps switch grayscale and Private DNS after a one-time grant from a computer. Enable USB debugging, connect the phone and run:</string>
     <string name="widgets">Home widgets</string>
     <string name="weather_city">Weather city</string>
     <string name="city_not_found">City not found</string>
@@ -87,4 +87,26 @@
     <string name="get_started">Get started</string>
     <string name="wellbeing">Wellbeing</string>
     <string name="general">General</string>
+    <string name="blocking">Blocking</string>
+    <string name="strict_mode">Strict mode</string>
+    <string name="strict_mode_detail">Apply limits and focus blocks however an app is opened</string>
+    <string name="grant_accessibility">Needs accessibility access. Tap to set up</string>
+    <string name="block_short_videos">Block YouTube Shorts and Instagram Reels</string>
+    <string name="show_open_timer">Show timer in every app</string>
+    <string name="open_timer_apps">Show timer in these apps (%1$d)</string>
+    <string name="menu_open_timer_on">Show timer while using</string>
+    <string name="menu_open_timer_off">Stop showing timer</string>
+    <string name="menu_ask_duration_on">Ask how long before opening</string>
+    <string name="menu_ask_duration_off">Stop asking how long</string>
+    <string name="ask_duration_apps">Ask how long before opening (%1$d)</string>
+    <string name="block_ads">Block ads (Private DNS)</string>
+    <string name="block_ads_detail">Uses AdGuard DNS for the whole phone</string>
+    <string name="permission_accessibility">Accessibility (strict mode, Shorts blocker, timer)</string>
+    <string name="accessibility_description">Blocks short-video feeds, shows app timers and enforces the limits you set in Minimal Launcher.</string>
+    <string name="accessibility_restricted">If Android says this setting is restricted: open App info for Minimal Launcher, tap the ⋮ menu, then Allow restricted settings.</string>
+    <string name="how_long">How long?</string>
+    <string name="minutes_option">%1$d min</string>
+    <string name="short_video_blocked">Short videos are blocked</string>
+    <string name="session_over_title">Time\'s up for %1$s</string>
+    <string name="session_over_text">You chose %1$d minutes</string>
 </resources>

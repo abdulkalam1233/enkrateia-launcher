@@ -20,11 +20,16 @@ A text-only Android home-screen launcher with screen-time tools. Kotlin + Jetpac
 - **Notification filter:** only allowed apps can notify you. Everything else is moved to an in-app digest stored on the phone.
 - **Grayscale:** switch the whole screen to black and white.
 - **Lock-screen wallpaper:** a generated plain wallpaper with your intention text and today's screen time, refreshed hourly. Android's own lock screen and PIN stay in place.
+- **Strict mode:** limits and focus blocks also apply when an app is opened from a notification or the recents screen. Needs accessibility access.
+- **Shorts and Reels blocker:** leaves the YouTube Shorts and Instagram Reels feeds as soon as they open. Needs accessibility access.
+- **App timer:** a small timer in the corner while you use an app. Turn it on for every app, or only for chosen apps (Settings, or long-press in the drawer).
+- **Ask how long:** chosen apps ask for 5, 10, 15 or 30 minutes before opening, show a countdown, then send you home when time is up.
+- **Ad blocking:** switches the phone's Private DNS to AdGuard DNS, which blocks ads in every app and browser.
 - **Backup and restore:** settings saved to a JSON file.
 
-## One-time setup for grayscale
+## One-time setup for grayscale and ad blocking
 
-Android only lets apps switch grayscale after a grant from a computer. Enable USB debugging, connect the phone and run:
+Android only lets apps switch grayscale or Private DNS after a grant from a computer. Enable USB debugging, connect the phone and run:
 
 ```
 adb shell pm grant com.minimal.launcher android.permission.WRITE_SECURE_SETTINGS
@@ -32,6 +37,9 @@ adb shell pm grant com.minimal.launcher android.permission.WRITE_SECURE_SETTINGS
 
 ## Known limits
 
-- Limits, pauses and focus blocks apply only when an app is opened from this launcher, not from notifications or the recents screen.
+- Without strict mode, limits, pauses and focus blocks apply only when an app is opened from this launcher. Pauses and "how long" prompts always apply only to launches from this launcher.
+- Accessibility access on Android 13+: because the app is installed outside the Play Store, Android may grey out the switch. Open App info for Minimal Launcher, tap the ⋮ menu, choose **Allow restricted settings**, then try again.
+- The Shorts and Reels blocker relies on YouTube and Instagram screen IDs (`ShortFormVideo` in `domain/Guard.kt`). If an app update changes them, the blocker stops working until the IDs are updated.
+- Ad blocking is DNS-based. It doesn't block ads that come from the same servers as the content, such as YouTube video ads.
 - Swipe down uses a hidden Android method and may do nothing on some phones.
 - Weather uses Open-Meteo (no key). The city name is sent to their servers; nothing else leaves the phone.

@@ -39,6 +39,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        handleBlockedIntent(intent)
         setContent {
             MinimalTheme {
                 val state by launcherViewModel.state.collectAsStateWithLifecycle()
@@ -56,7 +57,7 @@ class MainActivity : ComponentActivity() {
                 when {
                     currentGate != null -> GateScreen(
                         request = currentGate,
-                        onProceed = { launcherViewModel.proceedFromGate(); goHome() },
+                        onProceed = { minutes -> launcherViewModel.proceedFromGate(minutes); goHome() },
                         onDismiss = launcherViewModel::dismissGate,
                     )
                     !state.loaded -> Unit
@@ -94,6 +95,10 @@ class MainActivity : ComponentActivity() {
                 mindfulDelayPackages = state.settings.mindfulDelayPackages,
                 onSetDailyLimit = launcherViewModel::setDailyLimit,
                 onToggleMindfulDelay = launcherViewModel::toggleMindfulDelay,
+                openTimerPackages = state.settings.openTimerPackages,
+                sessionTimerPackages = state.settings.sessionTimerPackages,
+                onToggleOpenTimer = launcherViewModel::toggleOpenTimer,
+                onToggleSessionTimer = launcherViewModel::toggleSessionTimer,
             )
             Screen.SETTINGS -> SettingsScreen(
                 viewModel = settingsViewModel,
@@ -134,6 +139,18 @@ class MainActivity : ComponentActivity() {
             launcherViewModel.dismissGate()
             goHome()
         }
+        handleBlockedIntent(intent)
+    }
+
+    private fun handleBlockedIntent(intent: Intent?) {
+        if (intent?.action != ACTION_SHOW_BLOCKED) return
+        intent.getStringExtra(EXTRA_PACKAGE)?.let(launcherViewModel::showBlocked)
+        goHome()
+    }
+
+    companion object {
+        const val ACTION_SHOW_BLOCKED = "com.minimal.launcher.SHOW_BLOCKED"
+        const val EXTRA_PACKAGE = "package"
     }
 
     private fun navigateBack() {

@@ -88,9 +88,26 @@ class LauncherViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun proceedFromGate() {
-        gateState.value?.let { container.systemActions.launch(it.app.app) }
+    fun proceedFromGate(sessionMinutes: Int? = null) {
+        gateState.value?.let { request ->
+            val packageName = request.app.app.packageName
+            if (request.decision is LaunchDecision.LimitReached) container.sessionTracker.allowTemporarily(packageName)
+            sessionMinutes?.let { container.sessionTracker.start(packageName, it) }
+            container.systemActions.launch(request.app.app)
+        }
         gateState.value = null
+    }
+
+    fun showBlocked(packageName: String) {
+        viewModelScope.launch {
+            val apps = container.appRepository.apps.first()
+            val settings = container.settingsRepository.settings.first()
+            val app = apps.firstOrNull { it.packageName == packageName }
+                ?.let { AppListPolicy.findApp(apps, settings, it.key) } ?: return@launch
+            val used = withContext(Dispatchers.IO) { container.usageRepository.usedToday(packageName) }
+            val decision = LaunchGate.decide(packageName, settings, used, LocalDateTime.now())
+            if (LaunchGate.blocksOutsideLauncher(decision)) gateState.value = GateRequest(app, decision)
+        }
     }
 
     fun dismissGate() {
@@ -116,6 +133,10 @@ class LauncherViewModel(private val container: AppContainer) : ViewModel() {
     fun setDailyLimit(app: DisplayedApp, minutes: Int?) = edit { it.withDailyLimit(app.app.packageName, minutes) }
 
     fun toggleMindfulDelay(app: DisplayedApp) = edit { it.toggleMindfulDelay(app.app.packageName) }
+
+    fun toggleOpenTimer(app: DisplayedApp) = edit { it.toggleOpenTimer(app.app.packageName) }
+
+    fun toggleSessionTimer(app: DisplayedApp) = edit { it.toggleSessionTimer(app.app.packageName) }
 
     fun onResume() {
         viewModelScope.launch {

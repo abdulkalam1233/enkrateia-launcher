@@ -33,6 +33,12 @@ data class LauncherSettings(
     val showCalendar: Boolean = false,
     val lockWallpaper: LockWallpaperSettings = LockWallpaperSettings(),
     val onboardingDone: Boolean = false,
+    val strictMode: Boolean = false,
+    val blockShortVideos: Boolean = false,
+    val showOpenTimer: Boolean = false,
+    val openTimerPackages: Set<String> = emptySet(),
+    val sessionTimerPackages: Set<String> = emptySet(),
+    val adBlockEnabled: Boolean = false,
 ) {
     fun isFavourite(key: AppKey) = key.value in favourites
 
@@ -65,6 +71,16 @@ data class LauncherSettings(
     fun toggleMindfulDelay(packageName: String) =
         if (packageName in mindfulDelayPackages) copy(mindfulDelayPackages = mindfulDelayPackages - packageName)
         else copy(mindfulDelayPackages = mindfulDelayPackages + packageName)
+
+    fun toggleSessionTimer(packageName: String) =
+        if (packageName in sessionTimerPackages) copy(sessionTimerPackages = sessionTimerPackages - packageName)
+        else copy(sessionTimerPackages = sessionTimerPackages + packageName)
+
+    fun showsOpenTimer(packageName: String) = showOpenTimer || packageName in openTimerPackages
+
+    fun toggleOpenTimer(packageName: String) =
+        if (packageName in openTimerPackages) copy(openTimerPackages = openTimerPackages - packageName)
+        else copy(openTimerPackages = openTimerPackages + packageName)
 
     fun upsertSchedule(schedule: FocusSchedule) =
         copy(focusSchedules = focusSchedules.filterNot { it.id == schedule.id } + schedule)

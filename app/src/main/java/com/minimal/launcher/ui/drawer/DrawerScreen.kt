@@ -47,6 +47,10 @@ fun DrawerScreen(
     mindfulDelayPackages: Set<String>,
     onSetDailyLimit: (DisplayedApp, Int?) -> Unit,
     onToggleMindfulDelay: (DisplayedApp) -> Unit,
+    openTimerPackages: Set<String>,
+    sessionTimerPackages: Set<String>,
+    onToggleOpenTimer: (DisplayedApp) -> Unit,
+    onToggleSessionTimer: (DisplayedApp) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -81,6 +85,10 @@ fun DrawerScreen(
                     isDelayed = app.app.packageName in mindfulDelayPackages,
                     onSetDailyLimit = onSetDailyLimit,
                     onToggleMindfulDelay = onToggleMindfulDelay,
+                    showsTimer = app.app.packageName in openTimerPackages,
+                    asksDuration = app.app.packageName in sessionTimerPackages,
+                    onToggleOpenTimer = onToggleOpenTimer,
+                    onToggleSessionTimer = onToggleSessionTimer,
                 )
             }
         }
@@ -101,6 +109,10 @@ private fun DrawerRow(
     isDelayed: Boolean,
     onSetDailyLimit: (DisplayedApp, Int?) -> Unit,
     onToggleMindfulDelay: (DisplayedApp) -> Unit,
+    showsTimer: Boolean,
+    asksDuration: Boolean,
+    onToggleOpenTimer: (DisplayedApp) -> Unit,
+    onToggleSessionTimer: (DisplayedApp) -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
@@ -128,6 +140,14 @@ private fun DrawerRow(
             DropdownMenuItem(
                 text = { Text(stringResource(if (isDelayed) R.string.mindful_pause_off else R.string.mindful_pause_on)) },
                 onClick = { menuOpen = false; onToggleMindfulDelay(app) },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(if (asksDuration) R.string.menu_ask_duration_off else R.string.menu_ask_duration_on)) },
+                onClick = { menuOpen = false; onToggleSessionTimer(app) },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(if (showsTimer) R.string.menu_open_timer_off else R.string.menu_open_timer_on)) },
+                onClick = { menuOpen = false; onToggleOpenTimer(app) },
             )
             DropdownMenuItem(text = { Text(stringResource(R.string.hide)) }, onClick = { menuOpen = false; onHide(app) })
             DropdownMenuItem(text = { Text(stringResource(R.string.app_info)) }, onClick = { menuOpen = false; onAppInfo(app) })

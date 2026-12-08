@@ -158,6 +158,18 @@ class SettingsViewModel(
 
     fun openNotificationAccessSettings() = container.permissionChecker.openNotificationAccessSettings()
 
+    fun openAccessibilitySettings() = container.permissionChecker.openAccessibilitySettings()
+
+    fun canWriteSecureSettings() = container.privateDnsController.canControl()
+
+    fun setAdBlock(enabled: Boolean) {
+        viewModelScope.launch {
+            val applied = withContext(Dispatchers.IO) { container.privateDnsController.apply(enabled) }
+            if (applied) container.settingsRepository.update { it.copy(adBlockEnabled = enabled) }
+            else messageChannel.send(R.string.failed)
+        }
+    }
+
     class Factory(private val container: AppContainer, private val appContext: Context) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T = SettingsViewModel(container, appContext) as T
