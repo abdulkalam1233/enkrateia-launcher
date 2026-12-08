@@ -7,7 +7,7 @@ A text-only Android home-screen launcher with screen-time tools. Kotlin + Jetpac
 Everything installs inside this folder (`.toolchain/`, git-ignored). No Android Studio or system packages needed.
 
 ```
-tools/setup.sh                  # one time: JDK 21, Android SDK, Gradle wrapper (~1 GB)
+tools/setup.sh                  # one time: JDK 21, Android SDK, Gradle wrapper (~2 GB of downloads and caches)
 source tools/env.sh             # each new terminal
 ./gradlew installDebug          # build and install on the connected phone (USB debugging on)
 ```
