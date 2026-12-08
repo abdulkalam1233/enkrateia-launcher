@@ -69,6 +69,7 @@ data class LauncherSettings(
     val showHomeSettingsButton: Boolean = true,
     val showHomeCameraButton: Boolean = true,
     val showHomeStopwatchButton: Boolean = true,
+    val showHomeCalculatorButton: Boolean = true,
     val homeShowClock: Boolean = true,
     val homeShowDate: Boolean = true,
     val clockFormat: ClockFormat = ClockFormat.SYSTEM,
@@ -86,6 +87,7 @@ data class LauncherSettings(
         showSettingsButton = showHomeSettingsButton,
         showCameraButton = showHomeCameraButton,
         showStopwatchButton = showHomeStopwatchButton,
+        showCalculatorButton = showHomeCalculatorButton,
     )
 
     fun moveFavourite(key: String, offset: Int): LauncherSettings {

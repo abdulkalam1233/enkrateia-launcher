@@ -15,6 +15,7 @@ data class HomeAppearance(
     val showSettingsButton: Boolean,
     val showCameraButton: Boolean = true,
     val showStopwatchButton: Boolean = true,
+    val showCalculatorButton: Boolean = true,
 )
 
 fun <T : Enum<T>> T.next(values: Array<T>): T = values[(ordinal + 1) % values.size]

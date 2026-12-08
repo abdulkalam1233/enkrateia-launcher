@@ -57,6 +57,7 @@ tools/uninstall.sh --all        # both
 - **Time-spent clock:** a small clock in the corner that counts up while you use an app. Turn it on for every app, or only for chosen apps (Settings, or long-press in the drawer).
 - **Time limit on open:** chosen apps ask for 5, 10, 15 or 30 minutes before opening, show a countdown, then send you home when time is up.
 - **Ad blocking:** switches the phone's Private DNS to an ad-blocking DNS (AdGuard, Mullvad, or a custom one such as NextDNS), which blocks ads in every app and browser.
+- **Camera and stopwatch:** buttons at the bottom of the home screen. The camera opens with no pause; the stopwatch has laps. Either can be hidden in Settings.
 - **Backup and restore:** settings saved to a JSON file.
 
 ## One-time setup for grayscale, ad blocking and double-tap to lock

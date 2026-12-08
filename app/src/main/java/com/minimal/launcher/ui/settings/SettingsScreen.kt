@@ -145,6 +145,9 @@ fun SettingsScreen(
                     settings.showHomeCameraButton,
                     stringResource(R.string.show_home_camera_button_detail),
                 ) { show -> viewModel.update { it.copy(showHomeCameraButton = show) } }
+                ToggleRow(stringResource(R.string.show_home_calculator_button), settings.showHomeCalculatorButton) { show ->
+                    viewModel.update { it.copy(showHomeCalculatorButton = show) }
+                }
                 ToggleRow(stringResource(R.string.show_home_stopwatch_button), settings.showHomeStopwatchButton) { show ->
                     viewModel.update { it.copy(showHomeStopwatchButton = show) }
                 }

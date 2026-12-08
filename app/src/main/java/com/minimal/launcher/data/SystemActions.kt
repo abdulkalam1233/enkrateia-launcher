@@ -20,12 +20,10 @@ class SystemActions(
         launcherApps.startMainActivity(app.component(), Process.myUserHandle(), null, null)
     }
 
-    fun cameraPackage(): String? = cameraIntent().resolveActivity(context.packageManager)?.packageName
+    fun quickAppPackage(app: QuickApp): String? = app.intent().resolveActivity(context.packageManager)?.packageName
 
-    fun openCamera(): Boolean = runCatching { context.startActivity(cameraIntent()) }.isSuccess
-
-    private fun cameraIntent() =
-        Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    fun openQuickApp(app: QuickApp): Boolean =
+        runCatching { context.startActivity(app.intent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
 
     fun openAppInfo(app: InstalledApp) {
         launcherApps.startAppDetailsActivity(app.component(), Process.myUserHandle(), null, null)
@@ -50,4 +48,9 @@ class SystemActions(
     }.isSuccess
 
     private fun InstalledApp.component() = ComponentName(packageName, activityName)
+}
+
+enum class QuickApp(val intent: () -> Intent) {
+    CAMERA({ Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA) }),
+    CALCULATOR({ Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALCULATOR) }),
 }

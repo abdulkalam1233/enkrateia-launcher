@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import com.minimal.launcher.R
+import com.minimal.launcher.data.QuickApp
 import com.minimal.launcher.domain.ClockFormat
 import com.minimal.launcher.domain.ClockStyle
 import com.minimal.launcher.domain.DisplayedApp
@@ -66,7 +67,7 @@ fun HomeScreen(
     onSwipeLeft: () -> Unit,
     onSwipeRight: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenCamera: () -> Unit,
+    onOpenQuickApp: (QuickApp) -> Unit,
     onOpenStopwatch: () -> Unit,
     onRemoveFavourite: (DisplayedApp) -> Unit,
     onMoveFavourite: (DisplayedApp, Int) -> Unit,
@@ -155,10 +156,13 @@ fun HomeScreen(
             }
         }
         Spacer(modifier = Modifier.weight(1f))
-        if (appearance.showCameraButton || appearance.showStopwatchButton || appearance.showSettingsButton) {
+        if (appearance.showCameraButton || appearance.showCalculatorButton || appearance.showStopwatchButton || appearance.showSettingsButton) {
             Row(modifier = Modifier.fillMaxWidth()) {
                 if (appearance.showCameraButton) {
-                    HomeCornerButton(R.drawable.ic_camera, stringResource(R.string.camera), onOpenCamera)
+                    HomeCornerButton(R.drawable.ic_camera, stringResource(R.string.camera)) { onOpenQuickApp(QuickApp.CAMERA) }
+                }
+                if (appearance.showCalculatorButton) {
+                    HomeCornerButton(R.drawable.ic_calculator, stringResource(R.string.calculator)) { onOpenQuickApp(QuickApp.CALCULATOR) }
                 }
                 if (appearance.showStopwatchButton) {
                     HomeCornerButton(R.drawable.ic_stopwatch, stringResource(R.string.stopwatch), onOpenStopwatch)

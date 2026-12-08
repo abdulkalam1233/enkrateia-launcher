@@ -30,6 +30,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.minimal.launcher.R
 import com.minimal.launcher.domain.SwipeDirection
+import com.minimal.launcher.data.QuickApp
 import com.minimal.launcher.ui.digest.DigestScreen
 import com.minimal.launcher.ui.drawer.DrawerScreen
 import com.minimal.launcher.ui.focus.FocusScreen
@@ -115,7 +116,7 @@ class MainActivity : ComponentActivity() {
                 onSwipeLeft = { launcherViewModel.launchSwipeApp(SwipeDirection.LEFT) },
                 onSwipeRight = { launcherViewModel.launchSwipeApp(SwipeDirection.RIGHT) },
                 onOpenSettings = { screen = Screen.SETTINGS },
-                onOpenCamera = launcherViewModel::openCamera,
+                onOpenQuickApp = launcherViewModel::openQuickApp,
                 onOpenStopwatch = { screen = Screen.STOPWATCH },
                 onRemoveFavourite = launcherViewModel::toggleFavourite,
                 onMoveFavourite = launcherViewModel::moveFavourite,

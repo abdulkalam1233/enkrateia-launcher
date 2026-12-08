@@ -10,6 +10,7 @@ import com.minimal.launcher.domain.LaunchDecision
 import com.minimal.launcher.domain.LaunchGate
 import com.minimal.launcher.domain.LauncherSettings
 import com.minimal.launcher.domain.SwipeDirection
+import com.minimal.launcher.data.QuickApp
 import com.minimal.launcher.service.GuardAccessibilityService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -119,9 +120,9 @@ class LauncherViewModel(private val container: AppContainer) : ViewModel() {
         swipeApps.value[direction]?.let(::requestLaunch)
     }
 
-    fun openCamera() {
-        container.systemActions.cameraPackage()?.let(container.sessionTracker::allowTemporarily)
-        container.systemActions.openCamera()
+    fun openQuickApp(app: QuickApp) {
+        container.systemActions.quickAppPackage(app)?.let(container.sessionTracker::allowTemporarily)
+        container.systemActions.openQuickApp(app)
     }
 
     fun openAppInfo(app: DisplayedApp) = container.systemActions.openAppInfo(app.app)

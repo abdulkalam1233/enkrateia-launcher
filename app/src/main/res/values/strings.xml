@@ -213,4 +213,6 @@
     <string name="lap">Lap</string>
     <string name="reset">Reset</string>
     <string name="lap_number">Lap %1$d</string>
+    <string name="calculator">Calculator</string>
+    <string name="show_home_calculator_button">Calculator on home screen</string>
 </resources>
