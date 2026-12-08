@@ -119,6 +119,11 @@ class LauncherViewModel(private val container: AppContainer) : ViewModel() {
         swipeApps.value[direction]?.let(::requestLaunch)
     }
 
+    fun openCamera() {
+        container.systemActions.cameraPackage()?.let(container.sessionTracker::allowTemporarily)
+        container.systemActions.openCamera()
+    }
+
     fun openAppInfo(app: DisplayedApp) = container.systemActions.openAppInfo(app.app)
 
     fun uninstall(app: DisplayedApp) = container.systemActions.uninstall(app.app)

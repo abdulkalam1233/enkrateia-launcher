@@ -66,6 +66,8 @@ fun HomeScreen(
     onSwipeLeft: () -> Unit,
     onSwipeRight: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenCamera: () -> Unit,
+    onOpenStopwatch: () -> Unit,
     onRemoveFavourite: (DisplayedApp) -> Unit,
     onMoveFavourite: (DisplayedApp, Int) -> Unit,
     onDoubleTap: (() -> Unit)?,
@@ -153,13 +155,18 @@ fun HomeScreen(
             }
         }
         Spacer(modifier = Modifier.weight(1f))
-        if (appearance.showSettingsButton) {
-            IconButton(onClick = onOpenSettings, modifier = Modifier.align(Alignment.End)) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_settings),
-                    contentDescription = stringResource(R.string.settings),
-                    tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
-                )
+        if (appearance.showCameraButton || appearance.showStopwatchButton || appearance.showSettingsButton) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                if (appearance.showCameraButton) {
+                    HomeCornerButton(R.drawable.ic_camera, stringResource(R.string.camera), onOpenCamera)
+                }
+                if (appearance.showStopwatchButton) {
+                    HomeCornerButton(R.drawable.ic_stopwatch, stringResource(R.string.stopwatch), onOpenStopwatch)
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                if (appearance.showSettingsButton) {
+                    HomeCornerButton(R.drawable.ic_settings, stringResource(R.string.settings), onOpenSettings)
+                }
             }
         }
     }
@@ -261,3 +268,14 @@ private fun TextStyle.scaled(scale: Float) = copy(
     fontSize = if (fontSize.isSpecified) fontSize * scale else fontSize,
     lineHeight = if (lineHeight.isSpecified) lineHeight * scale else lineHeight,
 )
+
+@Composable
+private fun HomeCornerButton(icon: Int, description: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = description,
+            tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
+        )
+    }
+}

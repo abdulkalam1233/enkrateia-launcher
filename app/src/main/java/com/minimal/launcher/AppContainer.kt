@@ -20,6 +20,8 @@ import com.minimal.launcher.data.SystemActions
 import com.minimal.launcher.data.UsageRepository
 import com.minimal.launcher.data.WeatherRepository
 import java.io.File
+import com.minimal.launcher.domain.Stopwatch
+import kotlinx.coroutines.flow.MutableStateFlow
 
 private val Context.settingsDataStore by preferencesDataStore(name = "settings")
 
@@ -38,6 +40,7 @@ class AppContainer(private val context: Context) {
     val limitNotifier = LimitNotifier(context, usageRepository)
     val waterReminder = WaterReminderNotifier(context)
     val accessibilityKeeper = AccessibilityKeeper(context)
+    val stopwatch = MutableStateFlow(Stopwatch())
     val backupManager = BackupManager(context, settingsRepository)
     val permissionChecker = PermissionChecker(context, usageRepository, grayscaleController, calendarRepository)
     val sessionTracker = SessionTracker()

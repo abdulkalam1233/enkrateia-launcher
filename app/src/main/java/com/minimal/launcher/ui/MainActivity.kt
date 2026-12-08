@@ -40,9 +40,10 @@ import com.minimal.launcher.ui.onboarding.OnboardingScreen
 import com.minimal.launcher.ui.settings.PermissionPrompt
 import com.minimal.launcher.ui.settings.PermissionPromptDialog
 import com.minimal.launcher.ui.settings.SettingsScreen
+import com.minimal.launcher.ui.stopwatch.StopwatchScreen
 import com.minimal.launcher.ui.theme.MinimalTheme
 
-enum class Screen { HOME, DRAWER, SETTINGS, INSIGHTS, FOCUS, DIGEST }
+enum class Screen { HOME, DRAWER, SETTINGS, INSIGHTS, FOCUS, DIGEST, STOPWATCH }
 
 class MainActivity : ComponentActivity() {
 
@@ -114,6 +115,8 @@ class MainActivity : ComponentActivity() {
                 onSwipeLeft = { launcherViewModel.launchSwipeApp(SwipeDirection.LEFT) },
                 onSwipeRight = { launcherViewModel.launchSwipeApp(SwipeDirection.RIGHT) },
                 onOpenSettings = { screen = Screen.SETTINGS },
+                onOpenCamera = launcherViewModel::openCamera,
+                onOpenStopwatch = { screen = Screen.STOPWATCH },
                 onRemoveFavourite = launcherViewModel::toggleFavourite,
                 onMoveFavourite = launcherViewModel::moveFavourite,
                 onDoubleTap = if (state.settings.doubleTapToLock) ::lockScreen else null,
@@ -164,6 +167,11 @@ class MainActivity : ComponentActivity() {
                     onSave = { schedule -> settingsViewModel.update { it.upsertSchedule(schedule) } },
                     onDelete = { schedule -> settingsViewModel.update { it.removeSchedule(schedule.id) } },
                 )
+            }
+            Screen.STOPWATCH -> {
+                val stopwatchState = (application as MinimalApp).container.stopwatch
+                val stopwatch by stopwatchState.collectAsStateWithLifecycle()
+                StopwatchScreen(stopwatch, onChange = { stopwatchState.value = it })
             }
             Screen.DIGEST -> {
                 val entries by settingsViewModel.digest.collectAsStateWithLifecycle()

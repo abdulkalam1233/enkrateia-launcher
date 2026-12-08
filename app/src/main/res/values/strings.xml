@@ -203,4 +203,14 @@
     <string name="copy_dns_host">Copy hostname</string>
     <string name="not_now">Not now</string>
     <string name="copied">Copied</string>
+    <string name="camera">Camera</string>
+    <string name="show_home_camera_button">Camera on home screen</string>
+    <string name="show_home_camera_button_detail">Opens the camera straight away, with no pause</string>
+    <string name="stopwatch">Stopwatch</string>
+    <string name="show_home_stopwatch_button">Stopwatch on home screen</string>
+    <string name="start">Start</string>
+    <string name="pause">Pause</string>
+    <string name="lap">Lap</string>
+    <string name="reset">Reset</string>
+    <string name="lap_number">Lap %1$d</string>
 </resources>

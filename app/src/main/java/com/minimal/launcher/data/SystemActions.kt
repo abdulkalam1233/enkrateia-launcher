@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.LauncherApps
 import android.net.Uri
 import android.os.Process
+import android.provider.MediaStore
 import android.provider.Settings
 import com.minimal.launcher.domain.InstalledApp
 
@@ -18,6 +19,13 @@ class SystemActions(
     fun launch(app: InstalledApp) {
         launcherApps.startMainActivity(app.component(), Process.myUserHandle(), null, null)
     }
+
+    fun cameraPackage(): String? = cameraIntent().resolveActivity(context.packageManager)?.packageName
+
+    fun openCamera(): Boolean = runCatching { context.startActivity(cameraIntent()) }.isSuccess
+
+    private fun cameraIntent() =
+        Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     fun openAppInfo(app: InstalledApp) {
         launcherApps.startAppDetailsActivity(app.component(), Process.myUserHandle(), null, null)
