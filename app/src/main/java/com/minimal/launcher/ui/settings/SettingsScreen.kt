@@ -306,7 +306,7 @@ fun SettingsScreen(
         item {
             SettingsGroup(section = stringResource(R.string.general)) {
                 SettingRow(stringResource(R.string.set_default_launcher), onClick = viewModel::openDefaultLauncherSettings)
-                SettingRow(stringResource(R.string.backup)) { exportLauncher.launch("dumb-phone-backup.json") }
+                SettingRow(stringResource(R.string.backup)) { exportLauncher.launch("enkrateia-backup.json") }
                 SettingRow(stringResource(R.string.restore)) { restoreLauncher.launch(arrayOf("application/json", "text/plain")) }
             }
         }

@@ -6,7 +6,7 @@ PACKAGE="com.minimal.launcher"
 
 usage() {
   echo "Usage: tools/uninstall.sh [--app] [--toolchain] [--all]"
-  echo "  --app        remove Minimal Launcher from the connected phone"
+  echo "  --app        remove Enkrateia from the connected phone"
   echo "  --toolchain  delete the folder-local JDK, Android SDK, Gradle and build output"
   echo "  --all        both"
 }

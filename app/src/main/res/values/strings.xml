@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Dumb Phone</string>
+    <string name="app_name">Enkrateia</string>
     <string name="search_apps">Search</string>
     <string name="no_favourites">Swipe up for apps. Long-press an app to add it here.</string>
     <string name="add_favourite">Add to home</string>
@@ -109,8 +109,8 @@
     <string name="dns_custom_hint">Hostname, e.g. abc123.dns.nextdns.io</string>
     <string name="dns_custom_missing">Enter a custom DNS hostname first</string>
     <string name="permission_accessibility">Accessibility (strict mode, Shorts blocker, timer)</string>
-    <string name="accessibility_description">Blocks short-video feeds, shows app timers and enforces the limits you set in Dumb Phone.</string>
-    <string name="accessibility_restricted">If Android says this setting is restricted: open App info for Dumb Phone, tap the ⋮ menu, then Allow restricted settings.</string>
+    <string name="accessibility_description">Blocks short-video feeds, shows app timers and enforces the limits you set in Enkrateia.</string>
+    <string name="accessibility_restricted">If Android says this setting is restricted: open App info for Enkrateia, tap the ⋮ menu, then Allow restricted settings.</string>
     <string name="how_long">How long?</string>
     <string name="minutes_option">%1$d min</string>
     <string name="short_video_blocked">Short videos are blocked</string>
@@ -135,7 +135,7 @@
     <string name="move_down">Move down</string>
     <string name="double_tap_lock">Double-tap to lock</string>
     <string name="double_tap_lock_detail">Double-tap an empty part of the home screen. Needs accessibility access</string>
-    <string name="lock_needs_accessibility">Turn on accessibility access for Dumb Phone to lock with a double-tap</string>
+    <string name="lock_needs_accessibility">Turn on accessibility access for Enkrateia to lock with a double-tap</string>
     <string name="on">On</string>
     <string name="off">Off</string>
     <string name="edit_home">Edit home</string>

@@ -1,12 +1,12 @@
-# Dumb Phone
+# Enkrateia
 
-A text-only Android home-screen launcher with screen-time tools. Kotlin + Jetpack Compose, single `:app` module, no network except the weather lookup.
+Enkrateia (Greek for self-control) is a text-only Android home-screen launcher with screen-time tools. Kotlin + Jetpack Compose, single `:app` module, no network except the weather lookup.
 
 ## Install
 
-1. On the phone, open the [latest release](https://github.com/abdulkalam1233/minimal-launcher/releases/latest) and download the `.apk` file.
+1. On the phone, open the [latest release](https://github.com/abdulkalam1233/enkrateia-launcher/releases/latest) and download the `.apk` file.
 2. Open the downloaded file. If Android asks, allow your browser or file manager to install unknown apps, then tap **Install**.
-3. Press Home and choose **Dumb Phone**, then **Always**. To change it later: Settings → Apps → Default apps → Home app.
+3. Press Home and choose **Enkrateia**, then **Always**. To change it later: Settings → Apps → Default apps → Home app.
 4. Follow the first-run screens to grant the permissions you want:
    - **Usage access:** screen time, daily limits and the lock-screen screen-time line.
    - **Notifications:** limit, session and water reminders.
@@ -28,7 +28,7 @@ source tools/env.sh             # each new terminal
 
 The APK is also written to `app/build/outputs/apk/release/app-release.apk`.
 
-Press Home on the phone and choose **Dumb Phone** as the default launcher.
+Press Home on the phone and choose **Enkrateia** as the default launcher.
 
 To remove things:
 
@@ -70,7 +70,7 @@ adb shell pm grant com.minimal.launcher android.permission.WRITE_SECURE_SETTINGS
 ## Known limits
 
 - Without strict mode, limits, pauses and focus blocks apply only when an app is opened from this launcher. Pauses and "how long" prompts always apply only to launches from this launcher.
-- Accessibility access on Android 13+: because the app is installed outside the Play Store, Android may grey out the switch. Open App info for Dumb Phone, tap the ⋮ menu, choose **Allow restricted settings**, then try again.
+- Accessibility access on Android 13+: because the app is installed outside the Play Store, Android may grey out the switch. Open App info for Enkrateia, tap the ⋮ menu, choose **Allow restricted settings**, then try again.
 - The Shorts and Reels blocker relies on YouTube and Instagram screen IDs (`ShortFormVideo` in `domain/Guard.kt`). If an app update changes them, the blocker stops working until the IDs are updated.
 - Ad blocking is DNS-based. It doesn't block ads that come from the same servers as the content, such as YouTube video ads.
 - Swipe down uses a hidden Android method and may do nothing on some phones.
