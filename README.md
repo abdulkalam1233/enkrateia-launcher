@@ -2,6 +2,35 @@
 
 Enkrateia (Greek for self-control) is a text-only Android home-screen launcher with screen-time tools. Kotlin + Jetpack Compose, single `:app` module, no network except the weather lookup.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/home.png" width="200" alt="Home screen with text favourites and quick buttons"></td>
+    <td><img src="docs/screenshots/drawer.png" width="200" alt="App drawer search"></td>
+    <td><img src="docs/screenshots/screen-time.png" width="200" alt="Screen time for today and the last 7 days"></td>
+    <td><img src="docs/screenshots/lock-screen.png" width="200" alt="Lock screen with a quote and today's screen time"></td>
+  </tr>
+  <tr>
+    <td align="center">Home</td>
+    <td align="center">App search</td>
+    <td align="center">Screen time</td>
+    <td align="center">Lock screen</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/guide.png" width="200" alt="First-run guide"></td>
+    <td><img src="docs/screenshots/quotes.png" width="200" alt="Quotes sheet"></td>
+    <td><img src="docs/screenshots/settings.png" width="200" alt="Settings"></td>
+    <td><img src="docs/screenshots/timer.png" width="200" alt="Timer"></td>
+  </tr>
+  <tr>
+    <td align="center">First-run guide</td>
+    <td align="center">Quotes</td>
+    <td align="center">Settings</td>
+    <td align="center">Timer</td>
+  </tr>
+</table>
+
 ## Install
 
 1. On the phone, open the [latest release](https://github.com/abdulkalam1233/enkrateia-launcher/releases/latest) and download the `.apk` file.
@@ -49,7 +78,7 @@ tools/uninstall.sh --all        # both
 - **Focus schedules:** block chosen apps, silence notifications and turn on grayscale during set hours.
 - **Notification filter:** only allowed apps can notify you. Everything else is moved to an in-app digest stored on the phone.
 - **Grayscale:** switch the whole screen to black and white.
-- **Lock-screen wallpaper:** a generated plain wallpaper with your intention text, a random quote (a new one each time the screen turns off; add or delete quotes in Settings) and today's screen time. Android's own lock screen and PIN stay in place.
+- **Lock-screen wallpaper:** a generated plain wallpaper with your intention text, a random quote from 100+ built-in discipline and minimalist quotes (a new one each time the screen turns off; add your own, delete one or all, or restore the defaults in Settings) and today's screen time. Android's own lock screen and PIN stay in place.
 - **Water reminder:** a notification every 30 to 120 minutes within the active hours you choose.
 - **Double-tap to lock:** double-tap an empty part of the home screen. Needs accessibility access.
 - **Strict mode:** limits and focus blocks also apply when an app is opened from a notification or the recents screen. Needs accessibility access.
@@ -58,6 +87,7 @@ tools/uninstall.sh --all        # both
 - **Time limit on open:** chosen apps ask for 5, 10, 15 or 30 minutes before opening, show a countdown, then send you home when time is up.
 - **Ad blocking:** switches the phone's Private DNS to an ad-blocking DNS (AdGuard, Mullvad, or a custom one such as NextDNS), which blocks ads in every app and browser.
 - **Quick buttons:** icons at the bottom of home for camera, flashlight, stopwatch, timer, phone and alarms. Choose which ones and their order in Settings → Home screen → Quick buttons. Camera, phone and alarms open with no pause.
+- **First-run guide:** a short visual walkthrough of gestures and features, shown once and available again in Settings → General.
 - **Backup and restore:** settings saved to a JSON file.
 
 ## One-time setup for grayscale, ad blocking and double-tap to lock
