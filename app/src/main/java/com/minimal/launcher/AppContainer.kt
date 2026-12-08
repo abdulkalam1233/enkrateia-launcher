@@ -3,6 +3,7 @@ package com.minimal.launcher
 import android.content.Context
 import android.content.pm.LauncherApps
 import androidx.datastore.preferences.preferencesDataStore
+import com.minimal.launcher.data.AccessibilityKeeper
 import com.minimal.launcher.data.AppRepository
 import com.minimal.launcher.data.BackupManager
 import com.minimal.launcher.data.CalendarRepository
@@ -36,6 +37,7 @@ class AppContainer(private val context: Context) {
     val lockWallpaperApplier = LockWallpaperApplier(context, usageRepository)
     val limitNotifier = LimitNotifier(context, usageRepository)
     val waterReminder = WaterReminderNotifier(context)
+    val accessibilityKeeper = AccessibilityKeeper(context)
     val backupManager = BackupManager(context, settingsRepository)
     val permissionChecker = PermissionChecker(context, usageRepository, grayscaleController, calendarRepository)
     val sessionTracker = SessionTracker()

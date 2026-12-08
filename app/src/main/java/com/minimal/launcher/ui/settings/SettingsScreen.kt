@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.imePadding
 import com.minimal.launcher.ui.components.LocalSettingsQuery
 import com.minimal.launcher.ui.components.SettingsSearchField
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.platform.LocalContext
 import java.time.format.FormatStyle
 import java.time.format.DateTimeFormatter
@@ -62,7 +65,7 @@ import com.minimal.launcher.ui.components.Footnote
 import com.minimal.launcher.ui.components.TextInputDialog
 import com.minimal.launcher.ui.components.ToggleRow
 
-private enum class SettingsDialog { FAVOURITES, ADD_FAVOURITE, DNS_PROVIDER, OPEN_TIMER_APPS, SESSION_TIMER_APPS, PAUSE_APPS, SWIPE_LEFT, SWIPE_RIGHT, ALLOWLIST, GRAYSCALE_SETUP, CITY, INTENTION, RESTORE_CONFIRM }
+private enum class SettingsDialog { FAVOURITES, ADD_FAVOURITE, DNS_PROVIDER, OPEN_TIMER_APPS, SESSION_TIMER_APPS, PAUSE_APPS, SWIPE_LEFT, SWIPE_RIGHT, ALLOWLIST, GRAYSCALE_SETUP, CITY, INTENTION, QUOTES, RESTORE_CONFIRM }
 
 @Composable
 fun SettingsScreen(
@@ -280,6 +283,14 @@ fun SettingsScreen(
                     SettingRow(stringResource(R.string.intention), settings.lockWallpaper.intention.ifBlank { none }) {
                         dialog = SettingsDialog.INTENTION
                     }
+                    ToggleRow(stringResource(R.string.show_quote), settings.lockWallpaper.showQuote, stringResource(R.string.show_quote_detail)) { show ->
+                        viewModel.updateLockWallpaper { it.copy(lockWallpaper = it.lockWallpaper.copy(showQuote = show)) }
+                    }
+                    if (settings.lockWallpaper.showQuote) {
+                        SettingRow(stringResource(R.string.quotes), "${settings.lockWallpaper.quotes.size}") {
+                            dialog = SettingsDialog.QUOTES
+                        }
+                    }
                     ToggleRow(stringResource(R.string.show_screen_time), settings.lockWallpaper.showScreenTime) { show ->
                         viewModel.updateLockWallpaper { it.copy(lockWallpaper = it.lockWallpaper.copy(showScreenTime = show)) }
                     }
@@ -412,6 +423,12 @@ fun SettingsScreen(
             },
             onDismiss = { dialog = null },
         )
+        SettingsDialog.QUOTES -> QuotesDialog(
+            quotes = settings.lockWallpaper.quotes,
+            onAdd = { text -> viewModel.updateLockWallpaper { it.copy(lockWallpaper = it.lockWallpaper.addQuote(text)) } },
+            onRemove = { text -> viewModel.updateLockWallpaper { it.copy(lockWallpaper = it.lockWallpaper.removeQuote(text)) } },
+            onDismiss = { dialog = null },
+        )
         SettingsDialog.RESTORE_CONFIRM -> AlertDialog(
             onDismissRequest = { dialog = null },
             text = { Text(stringResource(R.string.restore_confirm)) },
@@ -536,3 +553,51 @@ private fun hoursLabel(hours: ActiveHours): String {
 private fun needsNotificationPermission(context: Context) =
     Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
         ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+
+@Composable
+private fun QuotesDialog(
+    quotes: List<String>,
+    onAdd: (String) -> Unit,
+    onRemove: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var draft by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.quotes_title, quotes.size)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    placeholder = { Text(stringResource(R.string.add_quote_hint)) },
+                    shape = MaterialTheme.shapes.large,
+                    trailingIcon = {
+                        TextButton(enabled = draft.isNotBlank(), onClick = { onAdd(draft); draft = "" }) {
+                            Text(stringResource(R.string.add))
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                LazyColumn(modifier = Modifier.padding(top = 12.dp)) {
+                    items(quotes.asReversed(), key = { it }) { quote ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = quote,
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(onClick = { onRemove(quote) }) {
+                                Text("✕", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) } },
+    )
+}

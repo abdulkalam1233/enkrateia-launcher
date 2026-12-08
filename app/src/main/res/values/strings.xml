@@ -183,4 +183,10 @@
     <string name="water_channel">Water reminders</string>
     <string name="water_title">Drink some water</string>
     <string name="water_text">A glass now keeps you sharp.</string>
+    <string name="show_quote">Show a quote</string>
+    <string name="show_quote_detail">A different one each time you lock the phone</string>
+    <string name="quotes">Quotes</string>
+    <string name="add">Add</string>
+    <string name="quotes_title">Quotes (%1$d)</string>
+    <string name="add_quote_hint">Write a quote</string>
 </resources>

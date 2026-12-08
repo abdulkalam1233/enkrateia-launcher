@@ -24,7 +24,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.minimal.launcher.MinimalApp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.minimal.launcher.R
 import com.minimal.launcher.domain.SwipeDirection
 import com.minimal.launcher.ui.digest.DigestScreen
@@ -187,11 +190,23 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val ACTION_SHOW_BLOCKED = "com.minimal.launcher.SHOW_BLOCKED"
         const val EXTRA_PACKAGE = "package"
+        private const val SERVICE_BIND_ATTEMPTS = 10
+        private const val SERVICE_BIND_POLL_MS = 150L
     }
 
     private fun lockScreen() {
-        if (!launcherViewModel.lockScreen()) {
+        if (launcherViewModel.lockScreen()) return
+        val keeper = (application as MinimalApp).container.accessibilityKeeper
+        if (!keeper.ensureEnabled()) {
             Toast.makeText(this, R.string.lock_needs_accessibility, Toast.LENGTH_LONG).show()
+            return
+        }
+        lifecycleScope.launch {
+            repeat(SERVICE_BIND_ATTEMPTS) {
+                delay(SERVICE_BIND_POLL_MS)
+                if (launcherViewModel.lockScreen()) return@launch
+            }
+            Toast.makeText(this@MainActivity, R.string.lock_needs_accessibility, Toast.LENGTH_LONG).show()
         }
     }
 

@@ -3,6 +3,8 @@ package com.minimal.launcher.work
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.workDataOf
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -26,8 +28,13 @@ class LockWallpaperWorker(context: Context, params: WorkerParameters) : Coroutin
     override suspend fun doWork(): Result {
         val container = (applicationContext as MinimalApp).container
         val settings = container.settingsRepository.settings.first().lockWallpaper
-        if (!settings.enabled) return Result.success()
+        val rotateOnly = inputData.getBoolean(KEY_ROTATE_QUOTE, false)
+        if (!settings.enabled || (rotateOnly && (!settings.showQuote || settings.quotes.size < 2))) return Result.success()
         return if (container.lockWallpaperApplier.apply(settings)) Result.success() else Result.retry()
+    }
+
+    companion object {
+        const val KEY_ROTATE_QUOTE = "rotate_quote"
     }
 }
 
@@ -44,6 +51,13 @@ object WorkScheduler {
             ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<LockWallpaperWorker>(1, TimeUnit.HOURS).build(),
         )
+    }
+
+    fun rotateLockQuote(context: Context) {
+        val request = OneTimeWorkRequestBuilder<LockWallpaperWorker>()
+            .setInputData(workDataOf(LockWallpaperWorker.KEY_ROTATE_QUOTE to true))
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork("rotate_lock_quote", ExistingWorkPolicy.REPLACE, request)
     }
 
     fun refreshLockWallpaperNow(context: Context) {

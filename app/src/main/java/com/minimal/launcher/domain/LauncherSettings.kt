@@ -1,6 +1,7 @@
 package com.minimal.launcher.domain
 
 import kotlinx.serialization.Serializable
+import kotlin.random.Random
 
 enum class SwipeDirection { LEFT, RIGHT }
 
@@ -13,6 +14,30 @@ data class LockWallpaperSettings(
     val intention: String = "",
     val showScreenTime: Boolean = true,
     val darkBackground: Boolean = true,
+    val showQuote: Boolean = true,
+    val quotes: List<String> = DEFAULT_QUOTES,
+) {
+    fun pickQuote(lastQuote: String?, random: Random = Random.Default): String? {
+        if (!showQuote) return null
+        val choices = quotes.filter { it != lastQuote }.ifEmpty { quotes }
+        return choices.randomOrNull(random)
+    }
+
+    fun addQuote(text: String) = text.trim().takeIf { it.isNotEmpty() && it !in quotes }
+        ?.let { copy(quotes = quotes + it) } ?: this
+
+    fun removeQuote(text: String) = copy(quotes = quotes - text)
+}
+
+val DEFAULT_QUOTES = listOf(
+    "Less, but better.\n— Dieter Rams",
+    "Wherever you are, be all there.\n— Jim Elliot",
+    "Almost everything will work again if you unplug it for a few minutes, including you.\n— Anne Lamott",
+    "The ability to simplify means to eliminate the unnecessary so that the necessary may speak.\n— Hans Hofmann",
+    "Have nothing in your house that you do not know to be useful, or believe to be beautiful.\n— William Morris",
+    "Be here now.\n— Ram Dass",
+    "What you are looking for is not on this screen.",
+    "Look up.",
 )
 
 @Serializable
