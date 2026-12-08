@@ -4,9 +4,25 @@ A text-only Android home-screen launcher with screen-time tools. Kotlin + Jetpac
 
 ## Build
 
-1. Open this folder in Android Studio and let Gradle sync. If it asks to create the Gradle wrapper or upgrade versions in `gradle/libs.versions.toml`, accept.
-2. Run on a phone or emulator (Android 8.0+).
-3. Press Home and choose **Minimal** as the default launcher.
+Everything installs inside this folder (`.toolchain/`, git-ignored). No Android Studio or system packages needed.
+
+```
+tools/setup.sh                  # one time: JDK 21, Android SDK, Gradle wrapper (~1 GB)
+source tools/env.sh             # each new terminal
+./gradlew installDebug          # build and install on the connected phone (USB debugging on)
+```
+
+The APK is also written to `app/build/outputs/apk/debug/app-debug.apk`.
+
+Press Home on the phone and choose **Minimal** as the default launcher.
+
+To remove things:
+
+```
+tools/uninstall.sh --app        # remove the app from the phone
+tools/uninstall.sh --toolchain  # delete .toolchain and build output
+tools/uninstall.sh --all        # both
+```
 
 ## Features
 

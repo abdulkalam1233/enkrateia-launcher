@@ -1,0 +1,5 @@
+TOOLCHAIN="$(cd "$(dirname "${BASH_SOURCE[0]:-${(%):-%x}}")/.." && pwd)/.toolchain"
+export JAVA_HOME="$TOOLCHAIN/jdk"
+export ANDROID_HOME="$TOOLCHAIN/android-sdk"
+export GRADLE_USER_HOME="$TOOLCHAIN/gradle-home"
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"

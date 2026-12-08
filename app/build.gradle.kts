@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.minimal.launcher"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.minimal.launcher"
