@@ -37,6 +37,8 @@ import com.minimal.launcher.ui.gate.GateScreen
 import com.minimal.launcher.ui.home.HomeScreen
 import com.minimal.launcher.ui.insights.InsightsScreen
 import com.minimal.launcher.ui.onboarding.OnboardingScreen
+import com.minimal.launcher.ui.settings.PermissionPrompt
+import com.minimal.launcher.ui.settings.PermissionPromptDialog
 import com.minimal.launcher.ui.settings.SettingsScreen
 import com.minimal.launcher.ui.theme.MinimalTheme
 
@@ -50,6 +52,7 @@ class MainActivity : ComponentActivity() {
     private val settingsViewModel: SettingsViewModel by viewModels { SettingsViewModel.Factory(container, applicationContext) }
 
     private var screen by mutableStateOf(Screen.HOME)
+    private var showLockPrompt by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,6 +72,9 @@ class MainActivity : ComponentActivity() {
                     else if (screen != Screen.HOME) navigateBack()
                 }
 
+                if (showLockPrompt) {
+                    PermissionPromptDialog(PermissionPrompt.Accessibility, onDismiss = { showLockPrompt = false })
+                }
                 val currentGate = gate
                 when {
                     currentGate != null -> GateScreen(
@@ -199,7 +205,7 @@ class MainActivity : ComponentActivity() {
         if (launcherViewModel.lockScreen()) return
         val keeper = (application as MinimalApp).container.accessibilityKeeper
         if (!keeper.ensureEnabled()) {
-            Toast.makeText(this, R.string.lock_needs_accessibility, Toast.LENGTH_LONG).show()
+            showLockPrompt = true
             return
         }
         lifecycleScope.launch {
@@ -207,7 +213,7 @@ class MainActivity : ComponentActivity() {
                 delay(SERVICE_BIND_POLL_MS)
                 if (launcherViewModel.lockScreen()) return@launch
             }
-            Toast.makeText(this@MainActivity, R.string.lock_needs_accessibility, Toast.LENGTH_LONG).show()
+            showLockPrompt = true
         }
     }
 

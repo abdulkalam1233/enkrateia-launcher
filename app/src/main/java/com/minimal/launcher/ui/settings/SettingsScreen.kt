@@ -65,7 +65,7 @@ import com.minimal.launcher.ui.components.Footnote
 import com.minimal.launcher.ui.components.TextInputDialog
 import com.minimal.launcher.ui.components.ToggleRow
 
-private enum class SettingsDialog { FAVOURITES, ADD_FAVOURITE, DNS_PROVIDER, OPEN_TIMER_APPS, SESSION_TIMER_APPS, PAUSE_APPS, SWIPE_LEFT, SWIPE_RIGHT, ALLOWLIST, GRAYSCALE_SETUP, CITY, INTENTION, QUOTES, RESTORE_CONFIRM }
+private enum class SettingsDialog { FAVOURITES, ADD_FAVOURITE, DNS_PROVIDER, OPEN_TIMER_APPS, SESSION_TIMER_APPS, PAUSE_APPS, SWIPE_LEFT, SWIPE_RIGHT, ALLOWLIST, CITY, INTENTION, QUOTES, RESTORE_CONFIRM }
 
 @Composable
 fun SettingsScreen(
@@ -89,6 +89,7 @@ fun SettingsScreen(
         uri?.let { restoreUri = it; dialog = SettingsDialog.RESTORE_CONFIRM }
     }
     val context = LocalContext.current
+    var prompt by remember { mutableStateOf<PermissionPrompt?>(null) }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) viewModel.update { it.copy(waterReminder = it.waterReminder.copy(enabled = true)) }
     }
@@ -147,6 +148,7 @@ fun SettingsScreen(
                 SettingRow(stringResource(R.string.swipe_left), labelOf(settings.swipeLeftApp) ?: none) { dialog = SettingsDialog.SWIPE_LEFT }
                 SettingRow(stringResource(R.string.swipe_right), labelOf(settings.swipeRightApp) ?: none) { dialog = SettingsDialog.SWIPE_RIGHT }
                 ToggleRow(stringResource(R.string.double_tap_lock), settings.doubleTapToLock, stringResource(R.string.double_tap_lock_detail)) { on ->
+                    if (on && !permissions.hasAccessibility) prompt = PermissionPrompt.Accessibility
                     viewModel.update { it.copy(doubleTapToLock = on) }
                 }
             }
@@ -157,7 +159,7 @@ fun SettingsScreen(
             SettingsGroup(section = stringResource(R.string.wellbeing)) {
                 SettingRow(stringResource(R.string.focus_schedules), "${settings.focusSchedules.size}", onClick = onOpenFocus)
                 ToggleRow(stringResource(R.string.grayscale), settings.grayscaleEnabled) { enabled ->
-                    if (!permissions.canControlGrayscale) dialog = SettingsDialog.GRAYSCALE_SETUP
+                    if (!permissions.canControlGrayscale) prompt = PermissionPrompt.Grayscale
                     else viewModel.update { it.copy(grayscaleEnabled = enabled) }
                 }
             }
@@ -172,7 +174,7 @@ fun SettingsScreen(
                     detail = if (permissions.hasNotificationAccess) stringResource(R.string.notification_filter_detail)
                     else stringResource(R.string.grant_notification_access),
                 ) { enabled ->
-                    if (!permissions.hasNotificationAccess) viewModel.openNotificationAccessSettings()
+                    if (enabled && !permissions.hasNotificationAccess) prompt = PermissionPrompt.NotificationAccess
                     viewModel.update { it.copy(notificationFilterEnabled = enabled) }
                 }
                 SettingRow(stringResource(R.string.allowed_apps_title), "${settings.notificationAllowlist.size}") { dialog = SettingsDialog.ALLOWLIST }
@@ -185,19 +187,20 @@ fun SettingsScreen(
             item {
                 SettingsGroup(section = stringResource(R.string.blocking)) {
                     SettingRow(stringResource(R.string.turn_on_accessibility), detail = stringResource(R.string.accessibility_powers)) {
-                        viewModel.openAccessibilitySettings()
+                        prompt = PermissionPrompt.Accessibility
                     }
                 }
-                Footnote(stringResource(R.string.accessibility_restricted))
                 Spacer(modifier = Modifier.height(12.dp))
             }
         }
         item {
             SettingsGroup(section = stringResource(R.string.blocking)) {
                 ToggleRow(stringResource(R.string.strict_mode), settings.strictMode, stringResource(R.string.strict_mode_detail)) { enabled ->
+                    if (enabled && !permissions.hasAccessibility) prompt = PermissionPrompt.Accessibility
                     viewModel.update { it.copy(strictMode = enabled) }
                 }
                 ToggleRow(stringResource(R.string.block_short_videos), settings.blockShortVideos) { enabled ->
+                    if (enabled && !permissions.hasAccessibility) prompt = PermissionPrompt.Accessibility
                     viewModel.update { it.copy(blockShortVideos = enabled) }
                 }
             }
@@ -253,7 +256,7 @@ fun SettingsScreen(
         item {
             SettingsGroup(section = stringResource(R.string.ad_blocking)) {
                 ToggleRow(stringResource(R.string.block_ads), settings.adBlockEnabled, stringResource(R.string.block_ads_detail)) { enabled ->
-                    if (!viewModel.canWriteSecureSettings()) dialog = SettingsDialog.GRAYSCALE_SETUP
+                    if (!viewModel.canWriteSecureSettings()) prompt = PermissionPrompt.PrivateDns(settings.adBlockHost())
                     else viewModel.setAdBlock(enabled)
                 }
                 SettingRow(stringResource(R.string.dns_provider), dnsLabel(settings.dnsProvider, settings.customDnsHost)) {
@@ -327,6 +330,7 @@ fun SettingsScreen(
     }
     }
 
+    prompt?.let { PermissionPromptDialog(it, onDismiss = { prompt = null }) }
     when (dialog) {
         SettingsDialog.SWIPE_LEFT, SettingsDialog.SWIPE_RIGHT -> {
             val direction = if (dialog == SettingsDialog.SWIPE_LEFT) SwipeDirection.LEFT else SwipeDirection.RIGHT
@@ -389,24 +393,6 @@ fun SettingsScreen(
             selectedPackages = settings.notificationAllowlist,
             onConfirm = { selected -> viewModel.update { it.copy(notificationAllowlist = selected) }; dialog = null },
             onDismiss = { dialog = null },
-        )
-        SettingsDialog.GRAYSCALE_SETUP -> AlertDialog(
-            onDismissRequest = { dialog = null },
-            title = { Text(stringResource(R.string.grayscale_setup_title)) },
-            text = {
-                SelectionContainer {
-                    androidx.compose.foundation.layout.Column {
-                        Text(stringResource(R.string.grayscale_setup_text))
-                        Text(
-                            text = GrayscaleController.ADB_COMMAND,
-                            fontFamily = FontFamily.Monospace,
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(top = 12.dp),
-                        )
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.done)) } },
         )
         SettingsDialog.CITY -> TextInputDialog(
             initial = settings.weatherCity?.name.orEmpty(),

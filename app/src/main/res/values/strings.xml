@@ -58,8 +58,6 @@
     <string name="allowed_apps">Allowed apps (%1$d)</string>
     <string name="grant_notification_access">Allow notification access</string>
     <string name="grayscale">Grayscale screen</string>
-    <string name="grayscale_setup_title">One-time setup</string>
-    <string name="grayscale_setup_text">Android only lets apps switch grayscale and Private DNS after a one-time grant from a computer. Enable USB debugging, connect the phone and run:</string>
     <string name="widgets">Home widgets</string>
     <string name="weather_city">Weather city</string>
     <string name="city_not_found">City not found</string>
@@ -135,7 +133,6 @@
     <string name="move_down">Move down</string>
     <string name="double_tap_lock">Double-tap to lock</string>
     <string name="double_tap_lock_detail">Double-tap an empty part of the home screen. Needs accessibility access</string>
-    <string name="lock_needs_accessibility">Turn on accessibility access for Enkrateia to lock with a double-tap</string>
     <string name="on">On</string>
     <string name="off">Off</string>
     <string name="edit_home">Edit home</string>
@@ -191,4 +188,19 @@
     <string name="add_quote_hint">Write a quote</string>
     <string name="dark_background_detail">White text on black. Turn off for black text on white</string>
     <string name="apply_now_detail">Redraw the lock screen now with a new quote and today\'s screen time. It also updates by itself</string>
+    <string name="prompt_accessibility_title">Turn on accessibility access</string>
+    <string name="prompt_accessibility_body">Double-tap to lock, strict mode and the Shorts and Reels blocker work through Enkrateia\'s accessibility service. Open Accessibility, choose Enkrateia under installed apps, and turn it on.</string>
+    <string name="prompt_notification_access_title">Allow notification access</string>
+    <string name="prompt_notification_access_body">To filter notifications, Enkrateia needs to read them. Open the list, choose Enkrateia and allow access. Notifications never leave the phone.</string>
+    <string name="prompt_grayscale_title">Turn on grayscale</string>
+    <string name="prompt_grayscale_body">Android doesn\'t let apps switch grayscale by themselves. Open Color correction, turn it on and choose Grayscale.</string>
+    <string name="prompt_private_dns_title">Turn on ad blocking</string>
+    <string name="prompt_private_dns_body">Android doesn\'t let apps change Private DNS by themselves. Open network settings, go to Private DNS, choose \"Private DNS provider hostname\" and paste this:</string>
+    <string name="open_accessibility">Open Accessibility</string>
+    <string name="open_settings">Open settings</string>
+    <string name="open_color_correction">Open Color correction</string>
+    <string name="open_network_settings">Open network settings</string>
+    <string name="copy_dns_host">Copy hostname</string>
+    <string name="not_now">Not now</string>
+    <string name="copied">Copied</string>
 </resources>
