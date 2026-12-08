@@ -159,4 +159,9 @@
     <string name="turn_on_accessibility">Turn on accessibility access</string>
     <string name="accessibility_powers">Needed for strict mode, Shorts blocker, timers and double-tap lock</string>
     <string name="none_gesture_off">None (turn off)</string>
+    <string name="gate_limit_title">Limit reached</string>
+    <string name="gate_focus_title">Focus time</string>
+    <string name="gate_ready">Still want it?</string>
+    <string name="how_long_detail">You\'ll be sent home when the time is up.</string>
+    <string name="min_short">min</string>
 </resources>
