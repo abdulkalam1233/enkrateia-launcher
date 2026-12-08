@@ -8,7 +8,11 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.minimal.launcher.R
 import com.minimal.launcher.data.GrayscaleController
+import com.minimal.launcher.domain.DnsProvider
 import com.minimal.launcher.domain.SwipeDirection
 import com.minimal.launcher.ui.SettingsViewModel
 import com.minimal.launcher.ui.components.AppPickerDialog
@@ -34,7 +39,7 @@ import com.minimal.launcher.ui.components.SettingRow
 import com.minimal.launcher.ui.components.TextInputDialog
 import com.minimal.launcher.ui.components.ToggleRow
 
-private enum class SettingsDialog { OPEN_TIMER_APPS, SESSION_TIMER_APPS, SWIPE_LEFT, SWIPE_RIGHT, ALLOWLIST, GRAYSCALE_SETUP, CITY, INTENTION, RESTORE_CONFIRM }
+private enum class SettingsDialog { DNS_PROVIDER, OPEN_TIMER_APPS, SESSION_TIMER_APPS, SWIPE_LEFT, SWIPE_RIGHT, ALLOWLIST, GRAYSCALE_SETUP, CITY, INTENTION, RESTORE_CONFIRM }
 
 @Composable
 fun SettingsScreen(
@@ -140,6 +145,11 @@ fun SettingsScreen(
                 else viewModel.setAdBlock(enabled)
             }
         }
+        item {
+            SettingRow(stringResource(R.string.dns_provider), dnsLabel(settings.dnsProvider, settings.customDnsHost)) {
+                dialog = SettingsDialog.DNS_PROVIDER
+            }
+        }
 
         item { SectionTitle(stringResource(R.string.widgets)) }
         item {
@@ -210,6 +220,12 @@ fun SettingsScreen(
                 onDismiss = { dialog = null },
             )
         }
+        SettingsDialog.DNS_PROVIDER -> DnsProviderDialog(
+            current = settings.dnsProvider,
+            customHost = settings.customDnsHost,
+            onConfirm = { provider, host -> viewModel.selectDns(provider, host); dialog = null },
+            onDismiss = { dialog = null },
+        )
         SettingsDialog.OPEN_TIMER_APPS -> MultiAppPickerDialog(
             apps = everyApp,
             selectedPackages = settings.openTimerPackages,
@@ -273,4 +289,52 @@ fun SettingsScreen(
         )
         null -> Unit
     }
+}
+
+@Composable
+private fun dnsLabel(provider: DnsProvider, customHost: String): String = when (provider) {
+    DnsProvider.ADGUARD -> stringResource(R.string.dns_adguard)
+    DnsProvider.MULLVAD -> stringResource(R.string.dns_mullvad)
+    DnsProvider.CUSTOM -> customHost.ifBlank { stringResource(R.string.dns_custom) }
+}
+
+@Composable
+private fun DnsProviderDialog(
+    current: DnsProvider,
+    customHost: String,
+    onConfirm: (DnsProvider, String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var selected by remember { mutableStateOf(current) }
+    var host by remember { mutableStateOf(customHost) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.dns_provider)) },
+        text = {
+            androidx.compose.foundation.layout.Column {
+                DnsProvider.values().forEach { provider ->
+                    androidx.compose.foundation.layout.Row(
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { selected = provider },
+                    ) {
+                        RadioButton(selected = selected == provider, onClick = { selected = provider })
+                        Text(dnsLabel(provider, ""))
+                    }
+                }
+                if (selected == DnsProvider.CUSTOM) {
+                    OutlinedTextField(
+                        value = host,
+                        onValueChange = { host = it },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.dns_custom_hint)) },
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(selected, host) }) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }

@@ -39,7 +39,11 @@ data class LauncherSettings(
     val openTimerPackages: Set<String> = emptySet(),
     val sessionTimerPackages: Set<String> = emptySet(),
     val adBlockEnabled: Boolean = false,
+    val dnsProvider: DnsProvider = DnsProvider.ADGUARD,
+    val customDnsHost: String = "",
 ) {
+    fun adBlockHost(): String? = dnsProvider.host ?: customDnsHost.trim().takeIf { it.isNotEmpty() }
+
     fun isFavourite(key: AppKey) = key.value in favourites
 
     fun toggleFavourite(key: AppKey) =

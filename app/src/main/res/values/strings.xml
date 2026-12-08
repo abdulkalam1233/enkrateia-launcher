@@ -100,7 +100,13 @@
     <string name="menu_ask_duration_off">Stop asking how long</string>
     <string name="ask_duration_apps">Ask how long before opening (%1$d)</string>
     <string name="block_ads">Block ads (Private DNS)</string>
-    <string name="block_ads_detail">Uses AdGuard DNS for the whole phone</string>
+    <string name="block_ads_detail">Sets Private DNS for the whole phone</string>
+    <string name="dns_provider">Ad-blocking DNS</string>
+    <string name="dns_adguard">AdGuard (best blocking)</string>
+    <string name="dns_mullvad">Mullvad (no logs, audited)</string>
+    <string name="dns_custom">Custom (NextDNS or other)</string>
+    <string name="dns_custom_hint">Hostname, e.g. abc123.dns.nextdns.io</string>
+    <string name="dns_custom_missing">Enter a custom DNS hostname first</string>
     <string name="permission_accessibility">Accessibility (strict mode, Shorts blocker, timer)</string>
     <string name="accessibility_description">Blocks short-video feeds, shows app timers and enforces the limits you set in Minimal Launcher.</string>
     <string name="accessibility_restricted">If Android says this setting is restricted: open App info for Minimal Launcher, tap the ⋮ menu, then Allow restricted settings.</string>

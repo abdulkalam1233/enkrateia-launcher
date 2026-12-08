@@ -7,24 +7,26 @@ import android.provider.Settings
 
 class PrivateDnsController(private val context: Context) {
 
+    private val resolver get() = context.contentResolver
+
     fun canControl(): Boolean =
         context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
 
-    fun apply(enabled: Boolean): Boolean = runCatching {
-        val resolver = context.contentResolver
-        if (enabled) {
-            Settings.Global.putString(resolver, MODE, MODE_HOSTNAME)
-            Settings.Global.putString(resolver, SPECIFIER, AD_BLOCK_HOST)
-        } else if (Settings.Global.getString(resolver, SPECIFIER) == AD_BLOCK_HOST) {
+    fun enable(host: String): Boolean = runCatching {
+        Settings.Global.putString(resolver, SPECIFIER, host)
+        Settings.Global.putString(resolver, MODE, MODE_HOSTNAME)
+    }.isSuccess
+
+    fun disable(host: String?): Boolean = runCatching {
+        if (host != null && Settings.Global.getString(resolver, SPECIFIER) == host) {
             Settings.Global.putString(resolver, MODE, MODE_AUTOMATIC)
         }
     }.isSuccess
 
-    companion object {
-        const val AD_BLOCK_HOST = "dns.adguard-dns.com"
-        private const val MODE = "private_dns_mode"
-        private const val SPECIFIER = "private_dns_specifier"
-        private const val MODE_HOSTNAME = "hostname"
-        private const val MODE_AUTOMATIC = "opportunistic"
+    private companion object {
+        const val MODE = "private_dns_mode"
+        const val SPECIFIER = "private_dns_specifier"
+        const val MODE_HOSTNAME = "hostname"
+        const val MODE_AUTOMATIC = "opportunistic"
     }
 }

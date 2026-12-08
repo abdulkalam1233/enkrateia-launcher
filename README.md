@@ -24,7 +24,7 @@ A text-only Android home-screen launcher with screen-time tools. Kotlin + Jetpac
 - **Shorts and Reels blocker:** leaves the YouTube Shorts and Instagram Reels feeds as soon as they open. Needs accessibility access.
 - **App timer:** a small timer in the corner while you use an app. Turn it on for every app, or only for chosen apps (Settings, or long-press in the drawer).
 - **Ask how long:** chosen apps ask for 5, 10, 15 or 30 minutes before opening, show a countdown, then send you home when time is up.
-- **Ad blocking:** switches the phone's Private DNS to AdGuard DNS, which blocks ads in every app and browser.
+- **Ad blocking:** switches the phone's Private DNS to an ad-blocking DNS (AdGuard, Mullvad, or a custom one such as NextDNS), which blocks ads in every app and browser.
 - **Backup and restore:** settings saved to a JSON file.
 
 ## One-time setup for grayscale and ad blocking

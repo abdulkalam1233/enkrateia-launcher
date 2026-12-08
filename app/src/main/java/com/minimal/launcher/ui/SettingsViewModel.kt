@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.minimal.launcher.AppContainer
 import com.minimal.launcher.R
+import com.minimal.launcher.domain.DnsProvider
 import com.minimal.launcher.data.DigestEntry
 import com.minimal.launcher.data.PermissionStatus
 import com.minimal.launcher.domain.AppListPolicy
@@ -164,9 +165,30 @@ class SettingsViewModel(
 
     fun setAdBlock(enabled: Boolean) {
         viewModelScope.launch {
-            val applied = withContext(Dispatchers.IO) { container.privateDnsController.apply(enabled) }
+            val current = container.settingsRepository.settings.first()
+            val host = current.adBlockHost()
+            if (enabled && host == null) {
+                messageChannel.send(R.string.dns_custom_missing)
+                return@launch
+            }
+            val dns = container.privateDnsController
+            val applied = withContext(Dispatchers.IO) { if (enabled) dns.enable(host!!) else dns.disable(host) }
             if (applied) container.settingsRepository.update { it.copy(adBlockEnabled = enabled) }
             else messageChannel.send(R.string.failed)
+        }
+    }
+
+    fun selectDns(provider: DnsProvider, customHost: String) {
+        viewModelScope.launch {
+            val previous = container.settingsRepository.settings.first()
+            container.settingsRepository.update { it.copy(dnsProvider = provider, customDnsHost = customHost.trim()) }
+            val updated = container.settingsRepository.settings.first()
+            val host = updated.adBlockHost()
+            if (!updated.adBlockEnabled || host == previous.adBlockHost()) return@launch
+            val dns = container.privateDnsController
+            val applied = withContext(Dispatchers.IO) { if (host != null) dns.enable(host) else dns.disable(previous.adBlockHost()) }
+            if (host == null) container.settingsRepository.update { it.copy(adBlockEnabled = false) }
+            if (!applied) messageChannel.send(R.string.failed)
         }
     }
 
