@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -196,6 +198,35 @@ fun AppPickerDialog(
 }
 
 @Composable
+private fun SelectionBar(count: Int, allSelected: Boolean, onToggleAll: () -> Unit) {
+    Column {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .padding(start = 12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.selected_count, count),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onToggleAll) {
+                Text(stringResource(if (allSelected) R.string.clear_all_apps else R.string.select_all_apps))
+            }
+        }
+        Spacer(
+            Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant),
+        )
+    }
+}
+
+@Composable
 private fun PickerSearchField(query: String, onChange: (String) -> Unit) {
     TextField(
         value = query,
@@ -259,7 +290,14 @@ fun MultiAppPickerDialog(
                     Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 PickerSearchField(query) { query = it }
-                LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
+                val shownPackages = shown.map { it.app.packageName }.toSet()
+                val allShownSelected = shownPackages.isNotEmpty() && selected.containsAll(shownPackages)
+                SelectionBar(
+                    count = selected.size,
+                    allSelected = allShownSelected,
+                    onToggleAll = { selected = if (allShownSelected) selected - shownPackages else selected + shownPackages },
+                )
+                LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
                     items(shown, key = { it.key.value }) { app ->
                         val packageName = app.app.packageName
                         PickerRow(app.label, selected = packageName in selected) { selected = selected.toggle(packageName) }

@@ -48,7 +48,7 @@ import com.minimal.launcher.ui.components.Footnote
 import com.minimal.launcher.ui.components.TextInputDialog
 import com.minimal.launcher.ui.components.ToggleRow
 
-private enum class SettingsDialog { FAVOURITES, ADD_FAVOURITE, DNS_PROVIDER, OPEN_TIMER_APPS, SESSION_TIMER_APPS, SWIPE_LEFT, SWIPE_RIGHT, ALLOWLIST, GRAYSCALE_SETUP, CITY, INTENTION, RESTORE_CONFIRM }
+private enum class SettingsDialog { FAVOURITES, ADD_FAVOURITE, DNS_PROVIDER, OPEN_TIMER_APPS, SESSION_TIMER_APPS, PAUSE_APPS, SWIPE_LEFT, SWIPE_RIGHT, ALLOWLIST, GRAYSCALE_SETUP, CITY, INTENTION, RESTORE_CONFIRM }
 
 @Composable
 fun SettingsScreen(
@@ -189,6 +189,14 @@ fun SettingsScreen(
                     }
                 }
                 SettingRow(
+                    stringResource(R.string.pause_apps_title),
+                    "${settings.mindfulDelayPackages.size}",
+                    detail = stringResource(R.string.pause_apps_detail),
+                ) { dialog = SettingsDialog.PAUSE_APPS }
+                SettingRow(stringResource(R.string.pause_length), stringResource(R.string.seconds_value, settings.mindfulDelaySeconds)) {
+                    viewModel.update { it.copy(mindfulDelaySeconds = nextPauseLength(it.mindfulDelaySeconds)) }
+                }
+                SettingRow(
                     stringResource(R.string.ask_duration_apps_title),
                     "${settings.sessionTimerPackages.size}",
                     detail = stringResource(R.string.ask_duration_detail),
@@ -302,6 +310,14 @@ fun SettingsScreen(
             title = stringResource(R.string.open_timer_apps_title),
             selectedPackages = settings.openTimerPackages,
             onConfirm = { selected -> viewModel.update { it.copy(openTimerPackages = selected) }; dialog = null },
+            onDismiss = { dialog = null },
+        )
+        SettingsDialog.PAUSE_APPS -> MultiAppPickerDialog(
+            apps = everyApp,
+            title = stringResource(R.string.pause_apps_title),
+            message = stringResource(R.string.pause_apps_detail),
+            selectedPackages = settings.mindfulDelayPackages,
+            onConfirm = { selected -> viewModel.update { it.copy(mindfulDelayPackages = selected) }; dialog = null },
             onDismiss = { dialog = null },
         )
         SettingsDialog.SESSION_TIMER_APPS -> MultiAppPickerDialog(
@@ -462,3 +478,7 @@ private fun FavouritesDialog(
         dismissButton = { TextButton(onClick = onAdd) { Text(stringResource(R.string.add_app)) } },
     )
 }
+
+private val PAUSE_LENGTHS = listOf(5, 10, 15)
+
+private fun nextPauseLength(current: Int) = PAUSE_LENGTHS.firstOrNull { it > current } ?: PAUSE_LENGTHS.first()

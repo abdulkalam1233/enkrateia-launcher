@@ -153,7 +153,7 @@
     <string name="app_timer">Timers</string>
     <string name="ad_blocking">Ad blocking</string>
     <string name="unhide">Unhide</string>
-    <string name="menu_pause_first">Pause first</string>
+    <string name="menu_pause_first">Pause before opening</string>
     <string name="menu_ask_how_long">Time limit on open</string>
     <string name="menu_show_timer">Time-spent clock</string>
     <string name="turn_on_accessibility">Turn on accessibility access</string>
@@ -164,4 +164,11 @@
     <string name="gate_ready">Still want it?</string>
     <string name="how_long_detail">You\'ll be sent home when the time is up.</string>
     <string name="min_short">min</string>
+    <string name="pause_apps_title">Pause before opening</string>
+    <string name="pause_apps_detail">Choose the apps. A short countdown runs first, then you decide to open the app or go back.</string>
+    <string name="pause_length">Pause length</string>
+    <string name="seconds_value">%1$d seconds</string>
+    <string name="select_all_apps">Select all</string>
+    <string name="clear_all_apps">Clear selection</string>
+    <string name="selected_count">%1$d SELECTED</string>
 </resources>
