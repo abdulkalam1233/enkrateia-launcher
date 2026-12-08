@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Minimal</string>
+    <string name="search_apps">Search</string>
+    <string name="no_favourites">Swipe up for apps. Long-press an app to add it here.</string>
+    <string name="add_favourite">Add to home</string>
+    <string name="remove_favourite">Remove from home</string>
+    <string name="rename">Rename</string>
+    <string name="hide">Hide</string>
+    <string name="app_info">App info</string>
+    <string name="uninstall">Uninstall</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="reset_name">Reset</string>
+</resources>
