@@ -1,5 +1,6 @@
 package com.minimal.launcher.ui.home
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -19,10 +20,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.minimal.launcher.R
 import com.minimal.launcher.domain.DisplayedApp
+import com.minimal.launcher.ui.HomeWidgets
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import kotlin.math.abs
@@ -33,6 +36,7 @@ private const val SWIPE_THRESHOLD_PX = 120f
 @Composable
 fun HomeScreen(
     favourites: List<DisplayedApp>,
+    widgets: HomeWidgets,
     onLaunch: (DisplayedApp) -> Unit,
     onSwipeUp: () -> Unit,
     onSwipeDown: () -> Unit,
@@ -72,6 +76,13 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         ClockHeader()
+        listOfNotNull(widgets.weather, widgets.nextEvent).forEach {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+            )
+        }
         if (favourites.isEmpty()) {
             Text(
                 text = stringResource(R.string.no_favourites),
@@ -98,7 +109,8 @@ private fun ClockHeader() {
         }
     }
     Column {
-        Text(text = now.format(DateTimeFormatter.ofPattern("HH:mm")), style = MaterialTheme.typography.displayLarge)
+        val pattern = if (DateFormat.is24HourFormat(LocalContext.current)) "HH:mm" else "h:mm"
+        Text(text = now.format(DateTimeFormatter.ofPattern(pattern)), style = MaterialTheme.typography.displayLarge)
         Text(text = now.format(DateTimeFormatter.ofPattern("EEEE, d MMMM")), style = MaterialTheme.typography.bodyLarge)
     }
 }

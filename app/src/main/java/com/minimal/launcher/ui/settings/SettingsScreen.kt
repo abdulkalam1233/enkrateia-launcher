@@ -1,14 +1,13 @@
 package com.minimal.launcher.ui.settings
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,94 +19,203 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.minimal.launcher.R
-import com.minimal.launcher.domain.DisplayedApp
+import com.minimal.launcher.data.GrayscaleController
 import com.minimal.launcher.domain.SwipeDirection
+import com.minimal.launcher.ui.SettingsViewModel
+import com.minimal.launcher.ui.components.AppPickerDialog
+import com.minimal.launcher.ui.components.Caption
+import com.minimal.launcher.ui.components.MultiAppPickerDialog
+import com.minimal.launcher.ui.components.SectionTitle
+import com.minimal.launcher.ui.components.SettingRow
+import com.minimal.launcher.ui.components.TextInputDialog
+import com.minimal.launcher.ui.components.ToggleRow
+
+private enum class SettingsDialog { SWIPE_LEFT, SWIPE_RIGHT, ALLOWLIST, GRAYSCALE_SETUP, CITY, INTENTION, RESTORE_CONFIRM }
 
 @Composable
 fun SettingsScreen(
-    allApps: List<DisplayedApp>,
-    hiddenApps: List<DisplayedApp>,
-    swipeLeftApp: DisplayedApp?,
-    swipeRightApp: DisplayedApp?,
-    onSetSwipeApp: (SwipeDirection, DisplayedApp?) -> Unit,
-    onUnhide: (DisplayedApp) -> Unit,
-    onSetDefaultLauncher: () -> Unit,
-    modifier: Modifier = Modifier,
+    viewModel: SettingsViewModel,
+    onOpenInsights: () -> Unit,
+    onOpenFocus: () -> Unit,
+    onOpenDigest: () -> Unit,
 ) {
-    var picking by remember { mutableStateOf<SwipeDirection?>(null) }
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val permissions by viewModel.permissions.collectAsStateWithLifecycle()
+    val visibleApps by viewModel.visibleApps.collectAsStateWithLifecycle()
+    val everyApp by viewModel.everyApp.collectAsStateWithLifecycle()
+    val hiddenApps by viewModel.hiddenApps.collectAsStateWithLifecycle()
+    var dialog by remember { mutableStateOf<SettingsDialog?>(null) }
+    var restoreUri by remember { mutableStateOf<android.net.Uri?>(null) }
+
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        uri?.let(viewModel::exportBackup)
+    }
+    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { restoreUri = it; dialog = SettingsDialog.RESTORE_CONFIRM }
+    }
+    val calendarPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        viewModel.update { it.copy(showCalendar = granted) }
+        viewModel.refreshPermissions()
+    }
+
+    val labelOf = { packageOrKey: String? -> everyApp.firstOrNull { it.key.value == packageOrKey }?.label }
+    val none = stringResource(R.string.none)
 
     LazyColumn(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .systemBarsPadding()
             .padding(horizontal = 32.dp, vertical = 24.dp),
     ) {
-        item { SectionTitle(stringResource(R.string.settings)) }
-        item { SettingRow(stringResource(R.string.set_default_launcher), null, onSetDefaultLauncher) }
+        item { SectionTitle(stringResource(R.string.wellbeing)) }
+        item { SettingRow(stringResource(R.string.screen_time), onClick = onOpenInsights) }
+        item { SettingRow(stringResource(R.string.focus_schedules), "${settings.focusSchedules.size}", onOpenFocus) }
+        item { SettingRow(stringResource(R.string.notification_digest), onClick = onOpenDigest) }
         item {
-            SettingRow(stringResource(R.string.swipe_left), swipeLeftApp?.label ?: stringResource(R.string.none)) {
-                picking = SwipeDirection.LEFT
+            ToggleRow(
+                title = stringResource(R.string.notification_filter),
+                checked = settings.notificationFilterEnabled,
+                detail = if (permissions.hasNotificationAccess) stringResource(R.string.notification_filter_detail)
+                else stringResource(R.string.grant_notification_access),
+            ) { enabled ->
+                if (!permissions.hasNotificationAccess) viewModel.openNotificationAccessSettings()
+                viewModel.update { it.copy(notificationFilterEnabled = enabled) }
             }
         }
         item {
-            SettingRow(stringResource(R.string.swipe_right), swipeRightApp?.label ?: stringResource(R.string.none)) {
-                picking = SwipeDirection.RIGHT
+            SettingRow(stringResource(R.string.allowed_apps, settings.notificationAllowlist.size)) {
+                dialog = SettingsDialog.ALLOWLIST
             }
         }
+        item {
+            ToggleRow(stringResource(R.string.grayscale), settings.grayscaleEnabled) { enabled ->
+                if (!permissions.canControlGrayscale) dialog = SettingsDialog.GRAYSCALE_SETUP
+                else viewModel.update { it.copy(grayscaleEnabled = enabled) }
+            }
+        }
+
+        item { SectionTitle(stringResource(R.string.widgets)) }
+        item {
+            SettingRow(stringResource(R.string.weather_city), settings.weatherCity?.name ?: none) {
+                dialog = SettingsDialog.CITY
+            }
+        }
+        item {
+            ToggleRow(stringResource(R.string.show_calendar), settings.showCalendar) { enabled ->
+                if (enabled && !permissions.hasCalendar) calendarPermission.launch(android.Manifest.permission.READ_CALENDAR)
+                else viewModel.update { it.copy(showCalendar = enabled) }
+            }
+        }
+
+        item { SectionTitle(stringResource(R.string.lock_wallpaper)) }
+        item {
+            ToggleRow(stringResource(R.string.lock_wallpaper_enabled), settings.lockWallpaper.enabled) { enabled ->
+                viewModel.updateLockWallpaper { it.copy(lockWallpaper = it.lockWallpaper.copy(enabled = enabled)) }
+            }
+        }
+        if (settings.lockWallpaper.enabled) {
+            item {
+                SettingRow(stringResource(R.string.intention), settings.lockWallpaper.intention.ifBlank { none }) {
+                    dialog = SettingsDialog.INTENTION
+                }
+            }
+            item {
+                ToggleRow(stringResource(R.string.show_screen_time), settings.lockWallpaper.showScreenTime) { show ->
+                    viewModel.updateLockWallpaper { it.copy(lockWallpaper = it.lockWallpaper.copy(showScreenTime = show)) }
+                }
+            }
+            item {
+                ToggleRow(stringResource(R.string.dark_background), settings.lockWallpaper.darkBackground) { dark ->
+                    viewModel.updateLockWallpaper { it.copy(lockWallpaper = it.lockWallpaper.copy(darkBackground = dark)) }
+                }
+            }
+            item { SettingRow(stringResource(R.string.apply_now), onClick = viewModel::applyLockWallpaperNow) }
+        }
+
+        item { SectionTitle(stringResource(R.string.general)) }
+        item { SettingRow(stringResource(R.string.set_default_launcher), onClick = viewModel::openDefaultLauncherSettings) }
+        item {
+            SettingRow(stringResource(R.string.swipe_left), labelOf(settings.swipeLeftApp) ?: none) {
+                dialog = SettingsDialog.SWIPE_LEFT
+            }
+        }
+        item {
+            SettingRow(stringResource(R.string.swipe_right), labelOf(settings.swipeRightApp) ?: none) {
+                dialog = SettingsDialog.SWIPE_RIGHT
+            }
+        }
+        item { SettingRow(stringResource(R.string.backup)) { exportLauncher.launch("minimal-launcher-backup.json") } }
+        item { SettingRow(stringResource(R.string.restore)) { restoreLauncher.launch(arrayOf("application/json", "text/plain")) } }
+
         item { SectionTitle(stringResource(R.string.hidden_apps)) }
-        if (hiddenApps.isEmpty()) {
-            item { Caption(stringResource(R.string.no_hidden_apps)) }
-        }
+        if (hiddenApps.isEmpty()) item { Caption(stringResource(R.string.no_hidden_apps)) }
         items(hiddenApps, key = { it.key.value }) { app ->
-            SettingRow(app.label, stringResource(R.string.tap_to_unhide)) { onUnhide(app) }
+            SettingRow(app.label, stringResource(R.string.tap_to_unhide)) { viewModel.update { it.unhide(app.key) } }
         }
     }
 
-    picking?.let { direction ->
-        AppPickerDialog(
-            apps = allApps,
-            onPick = { onSetSwipeApp(direction, it); picking = null },
-            onDismiss = { picking = null },
+    when (dialog) {
+        SettingsDialog.SWIPE_LEFT, SettingsDialog.SWIPE_RIGHT -> {
+            val direction = if (dialog == SettingsDialog.SWIPE_LEFT) SwipeDirection.LEFT else SwipeDirection.RIGHT
+            AppPickerDialog(
+                apps = visibleApps,
+                onPick = { app -> viewModel.update { it.withSwipeApp(direction, app?.key) }; dialog = null },
+                onDismiss = { dialog = null },
+            )
+        }
+        SettingsDialog.ALLOWLIST -> MultiAppPickerDialog(
+            apps = everyApp,
+            selectedPackages = settings.notificationAllowlist,
+            onConfirm = { selected -> viewModel.update { it.copy(notificationAllowlist = selected) }; dialog = null },
+            onDismiss = { dialog = null },
         )
+        SettingsDialog.GRAYSCALE_SETUP -> AlertDialog(
+            onDismissRequest = { dialog = null },
+            title = { Text(stringResource(R.string.grayscale_setup_title)) },
+            text = {
+                SelectionContainer {
+                    androidx.compose.foundation.layout.Column {
+                        Text(stringResource(R.string.grayscale_setup_text))
+                        Text(
+                            text = GrayscaleController.ADB_COMMAND,
+                            fontFamily = FontFamily.Monospace,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(top = 12.dp),
+                        )
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.done)) } },
+        )
+        SettingsDialog.CITY -> TextInputDialog(
+            initial = settings.weatherCity?.name.orEmpty(),
+            label = stringResource(R.string.weather_city),
+            onConfirm = { viewModel.saveWeatherCity(it); dialog = null },
+            onDismiss = { dialog = null },
+        )
+        SettingsDialog.INTENTION -> TextInputDialog(
+            initial = settings.lockWallpaper.intention,
+            label = stringResource(R.string.intention),
+            onConfirm = { text ->
+                viewModel.updateLockWallpaper { it.copy(lockWallpaper = it.lockWallpaper.copy(intention = text)) }
+                dialog = null
+            },
+            onDismiss = { dialog = null },
+        )
+        SettingsDialog.RESTORE_CONFIRM -> AlertDialog(
+            onDismissRequest = { dialog = null },
+            text = { Text(stringResource(R.string.restore_confirm)) },
+            confirmButton = {
+                TextButton(onClick = { restoreUri?.let(viewModel::restoreBackup); dialog = null }) {
+                    Text(stringResource(R.string.restore))
+                }
+            },
+            dismissButton = { TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+        null -> Unit
     }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(text = text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 24.dp, bottom = 8.dp))
-}
-
-@Composable
-private fun Caption(text: String) {
-    Text(text = text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f))
-}
-
-@Composable
-private fun SettingRow(title: String, value: String?, onClick: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
-    ) {
-        Text(text = title, style = MaterialTheme.typography.bodyLarge)
-        value?.let { Caption(it) }
-    }
-}
-
-@Composable
-private fun AppPickerDialog(apps: List<DisplayedApp>, onPick: (DisplayedApp?) -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        text = {
-            LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
-                item { SettingRow(stringResource(R.string.none), null) { onPick(null) } }
-                items(apps, key = { it.key.value }) { app -> SettingRow(app.label, null) { onPick(app) } }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
 }

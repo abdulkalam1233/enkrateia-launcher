@@ -1,6 +1,7 @@
 package com.minimal.launcher.ui.drawer
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,6 +43,10 @@ fun DrawerScreen(
     onHide: (DisplayedApp) -> Unit,
     onAppInfo: (DisplayedApp) -> Unit,
     onUninstall: (DisplayedApp) -> Unit,
+    dailyLimits: Map<String, Int>,
+    mindfulDelayPackages: Set<String>,
+    onSetDailyLimit: (DisplayedApp, Int?) -> Unit,
+    onToggleMindfulDelay: (DisplayedApp) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -72,6 +77,10 @@ fun DrawerScreen(
                     onHide = onHide,
                     onAppInfo = onAppInfo,
                     onUninstall = onUninstall,
+                    limitMinutes = dailyLimits[app.app.packageName],
+                    isDelayed = app.app.packageName in mindfulDelayPackages,
+                    onSetDailyLimit = onSetDailyLimit,
+                    onToggleMindfulDelay = onToggleMindfulDelay,
                 )
             }
         }
@@ -88,9 +97,14 @@ private fun DrawerRow(
     onHide: (DisplayedApp) -> Unit,
     onAppInfo: (DisplayedApp) -> Unit,
     onUninstall: (DisplayedApp) -> Unit,
+    limitMinutes: Int?,
+    isDelayed: Boolean,
+    onSetDailyLimit: (DisplayedApp, Int?) -> Unit,
+    onToggleMindfulDelay: (DisplayedApp) -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
+    var choosingLimit by remember { mutableStateOf(false) }
 
     Column {
         Text(
@@ -107,10 +121,26 @@ private fun DrawerRow(
                 onClick = { menuOpen = false; onToggleFavourite(app) },
             )
             DropdownMenuItem(text = { Text(stringResource(R.string.rename)) }, onClick = { menuOpen = false; renaming = true })
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.daily_limit)) },
+                onClick = { menuOpen = false; choosingLimit = true },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(if (isDelayed) R.string.mindful_pause_off else R.string.mindful_pause_on)) },
+                onClick = { menuOpen = false; onToggleMindfulDelay(app) },
+            )
             DropdownMenuItem(text = { Text(stringResource(R.string.hide)) }, onClick = { menuOpen = false; onHide(app) })
             DropdownMenuItem(text = { Text(stringResource(R.string.app_info)) }, onClick = { menuOpen = false; onAppInfo(app) })
             DropdownMenuItem(text = { Text(stringResource(R.string.uninstall)) }, onClick = { menuOpen = false; onUninstall(app) })
         }
+    }
+
+    if (choosingLimit) {
+        LimitDialog(
+            current = limitMinutes,
+            onPick = { choosingLimit = false; onSetDailyLimit(app, it) },
+            onDismiss = { choosingLimit = false },
+        )
     }
 
     if (renaming) {
@@ -130,5 +160,35 @@ private fun RenameDialog(initial: String, onConfirm: (String) -> Unit, onDismiss
         text = { OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true) },
         confirmButton = { TextButton(onClick = { onConfirm(text) }) { Text(stringResource(R.string.save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+private val LIMIT_CHOICES = listOf(15, 30, 45, 60, 90, 120)
+
+@Composable
+private fun LimitDialog(current: Int?, onPick: (Int?) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = {
+            Column {
+                LimitChoice(stringResource(R.string.no_limit), current == null) { onPick(null) }
+                LIMIT_CHOICES.forEach { minutes ->
+                    LimitChoice(stringResource(R.string.minutes, minutes), current == minutes) { onPick(minutes) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun LimitChoice(label: String, selected: Boolean, onClick: () -> Unit) {
+    Text(
+        text = if (selected) "• $label" else label,
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
     )
 }

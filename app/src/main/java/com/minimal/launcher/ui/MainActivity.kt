@@ -2,29 +2,37 @@ package com.minimal.launcher.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.minimal.launcher.MinimalApp
 import com.minimal.launcher.domain.SwipeDirection
+import com.minimal.launcher.ui.digest.DigestScreen
 import com.minimal.launcher.ui.drawer.DrawerScreen
+import com.minimal.launcher.ui.focus.FocusScreen
+import com.minimal.launcher.ui.gate.GateScreen
 import com.minimal.launcher.ui.home.HomeScreen
+import com.minimal.launcher.ui.insights.InsightsScreen
+import com.minimal.launcher.ui.onboarding.OnboardingScreen
 import com.minimal.launcher.ui.settings.SettingsScreen
 import com.minimal.launcher.ui.theme.MinimalTheme
 
-enum class Screen { HOME, DRAWER, SETTINGS }
+enum class Screen { HOME, DRAWER, SETTINGS, INSIGHTS, FOCUS, DIGEST }
 
 class MainActivity : ComponentActivity() {
 
-    private val viewModel: LauncherViewModel by viewModels {
-        LauncherViewModel.Factory((application as MinimalApp).container)
-    }
+    private val container get() = (application as MinimalApp).container
+
+    private val launcherViewModel: LauncherViewModel by viewModels { LauncherViewModel.Factory(container) }
+    private val settingsViewModel: SettingsViewModel by viewModels { SettingsViewModel.Factory(container, applicationContext) }
 
     private var screen by mutableStateOf(Screen.HOME)
 
@@ -33,51 +41,111 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             MinimalTheme {
-                val state by viewModel.state.collectAsStateWithLifecycle()
-                BackHandler(enabled = screen != Screen.HOME) { goHome() }
+                val state by launcherViewModel.state.collectAsStateWithLifecycle()
+                val gate by launcherViewModel.gate.collectAsStateWithLifecycle()
+                val widgets by launcherViewModel.widgets.collectAsStateWithLifecycle()
 
-                when (screen) {
-                    Screen.HOME -> HomeScreen(
-                        favourites = state.favourites,
-                        onLaunch = viewModel::launch,
-                        onSwipeUp = { screen = Screen.DRAWER },
-                        onSwipeDown = { viewModel.expandNotificationShade() },
-                        onSwipeLeft = { viewModel.launchSwipeApp(SwipeDirection.LEFT) },
-                        onSwipeRight = { viewModel.launchSwipeApp(SwipeDirection.RIGHT) },
-                        onLongPress = { screen = Screen.SETTINGS },
+                LaunchedEffect(Unit) {
+                    settingsViewModel.messages.collect { Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show() }
+                }
+                BackHandler(enabled = screen != Screen.HOME || gate != null) {
+                    if (gate != null) launcherViewModel.dismissGate() else navigateBack()
+                }
+
+                val currentGate = gate
+                when {
+                    currentGate != null -> GateScreen(
+                        request = currentGate,
+                        onProceed = { launcherViewModel.proceedFromGate(); goHome() },
+                        onDismiss = launcherViewModel::dismissGate,
                     )
-                    Screen.DRAWER -> DrawerScreen(
-                        apps = state.drawerApps,
-                        query = state.query,
-                        onQueryChange = viewModel::onQueryChange,
-                        onLaunch = { viewModel.launch(it); goHome() },
-                        onToggleFavourite = viewModel::toggleFavourite,
-                        onRename = viewModel::rename,
-                        onHide = viewModel::hide,
-                        onAppInfo = viewModel::openAppInfo,
-                        onUninstall = viewModel::uninstall,
-                    )
-                    Screen.SETTINGS -> SettingsScreen(
-                        allApps = state.allApps,
-                        hiddenApps = state.hiddenApps,
-                        swipeLeftApp = state.swipeLeftApp,
-                        swipeRightApp = state.swipeRightApp,
-                        onSetSwipeApp = viewModel::setSwipeApp,
-                        onUnhide = viewModel::unhide,
-                        onSetDefaultLauncher = viewModel::openDefaultLauncherSettings,
-                    )
+                    !state.loaded -> Unit
+                    !state.settings.onboardingDone -> OnboardingScreen(settingsViewModel)
+                    else -> CurrentScreen(state, widgets)
                 }
             }
         }
     }
 
+    @androidx.compose.runtime.Composable
+    private fun CurrentScreen(state: LauncherUiState, widgets: HomeWidgets) {
+        when (screen) {
+            Screen.HOME -> HomeScreen(
+                favourites = state.favourites,
+                widgets = widgets,
+                onLaunch = launcherViewModel::requestLaunch,
+                onSwipeUp = { screen = Screen.DRAWER },
+                onSwipeDown = { launcherViewModel.expandNotificationShade() },
+                onSwipeLeft = { launcherViewModel.launchSwipeApp(SwipeDirection.LEFT) },
+                onSwipeRight = { launcherViewModel.launchSwipeApp(SwipeDirection.RIGHT) },
+                onLongPress = { screen = Screen.SETTINGS },
+            )
+            Screen.DRAWER -> DrawerScreen(
+                apps = state.drawerApps,
+                query = state.query,
+                onQueryChange = launcherViewModel::onQueryChange,
+                onLaunch = { launcherViewModel.requestLaunch(it); goHome() },
+                onToggleFavourite = launcherViewModel::toggleFavourite,
+                onRename = launcherViewModel::rename,
+                onHide = launcherViewModel::hide,
+                onAppInfo = launcherViewModel::openAppInfo,
+                onUninstall = launcherViewModel::uninstall,
+                dailyLimits = state.settings.dailyLimitsMinutes,
+                mindfulDelayPackages = state.settings.mindfulDelayPackages,
+                onSetDailyLimit = launcherViewModel::setDailyLimit,
+                onToggleMindfulDelay = launcherViewModel::toggleMindfulDelay,
+            )
+            Screen.SETTINGS -> SettingsScreen(
+                viewModel = settingsViewModel,
+                onOpenInsights = { settingsViewModel.refreshInsights(); screen = Screen.INSIGHTS },
+                onOpenFocus = { screen = Screen.FOCUS },
+                onOpenDigest = { screen = Screen.DIGEST },
+            )
+            Screen.INSIGHTS -> {
+                val insights by settingsViewModel.insights.collectAsStateWithLifecycle()
+                InsightsScreen(insights, onGrantAccess = settingsViewModel::openUsageAccessSettings)
+            }
+            Screen.FOCUS -> {
+                val apps by settingsViewModel.everyApp.collectAsStateWithLifecycle()
+                FocusScreen(
+                    schedules = state.settings.focusSchedules,
+                    apps = apps,
+                    onSave = { schedule -> settingsViewModel.update { it.upsertSchedule(schedule) } },
+                    onDelete = { schedule -> settingsViewModel.update { it.removeSchedule(schedule.id) } },
+                )
+            }
+            Screen.DIGEST -> {
+                val entries by settingsViewModel.digest.collectAsStateWithLifecycle()
+                DigestScreen(entries, onClear = settingsViewModel::clearDigest)
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        launcherViewModel.onResume()
+        settingsViewModel.refreshPermissions()
+        if (screen == Screen.INSIGHTS) settingsViewModel.refreshInsights()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.action == Intent.ACTION_MAIN) goHome()
+        if (intent.action == Intent.ACTION_MAIN) {
+            launcherViewModel.dismissGate()
+            goHome()
+        }
+    }
+
+    private fun navigateBack() {
+        screen = when (screen) {
+            Screen.INSIGHTS, Screen.FOCUS, Screen.DIGEST -> Screen.SETTINGS
+            else -> Screen.HOME
+        }
+        if (screen == Screen.HOME) launcherViewModel.clearQuery()
     }
 
     private fun goHome() {
         screen = Screen.HOME
-        viewModel.clearQuery()
+        launcherViewModel.clearQuery()
     }
 }
