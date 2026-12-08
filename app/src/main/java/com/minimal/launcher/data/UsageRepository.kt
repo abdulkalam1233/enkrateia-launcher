@@ -6,7 +6,8 @@ import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.os.Build
 import android.os.Process
-import com.minimal.launcher.domain.ForegroundEvent
+import com.minimal.launcher.domain.UsageEvent
+import com.minimal.launcher.domain.UsageEventKind
 import com.minimal.launcher.domain.UsageCalculator
 import java.time.Duration
 import java.time.LocalDate
@@ -31,29 +32,36 @@ class UsageRepository(private val context: Context) {
         if (!hasAccess()) return emptyMap()
         val start = date.atStartOfDay(zone).toInstant().toEpochMilli()
         val end = minOf(date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli(), System.currentTimeMillis())
-        return UsageCalculator.foregroundTime(readEvents(start, end), start, end) - context.packageName
+        return UsageCalculator.foregroundTime(readEvents(start, end), start, end)
+            .filterKeys { it != context.packageName && isInstalled(it) }
     }
+
+    private fun isInstalled(packageName: String): Boolean =
+        runCatching { context.packageManager.getApplicationInfo(packageName, 0) }.isSuccess
 
     fun usedToday(packageName: String): Duration = usageOn(LocalDate.now())[packageName] ?: Duration.ZERO
 
     fun totalToday(): Duration = usageOn(LocalDate.now()).values.fold(Duration.ZERO, Duration::plus)
 
     @Suppress("DEPRECATION")
-    private fun readEvents(start: Long, end: Long): List<ForegroundEvent> {
+    private fun readEvents(start: Long, end: Long): List<UsageEvent> {
         val events = usageStats.queryEvents(start, end)
         val event = UsageEvents.Event()
-        val result = mutableListOf<ForegroundEvent>()
+        val result = mutableListOf<UsageEvent>()
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            val isForeground = when (event.eventType) {
-                UsageEvents.Event.MOVE_TO_FOREGROUND -> true
-                UsageEvents.Event.MOVE_TO_BACKGROUND -> false
+            val kind = when (event.eventType) {
+                UsageEvents.Event.MOVE_TO_FOREGROUND -> UsageEventKind.APP_RESUMED
+                UsageEvents.Event.MOVE_TO_BACKGROUND -> UsageEventKind.APP_PAUSED
+                UsageEvents.Event.SCREEN_NON_INTERACTIVE, UsageEvents.Event.KEYGUARD_SHOWN, DEVICE_SHUTDOWN -> UsageEventKind.SCREEN_OFF
                 else -> null
             }
-            isForeground?.let {
-                result += ForegroundEvent(event.packageName, event.className.orEmpty(), it, event.timeStamp)
-            }
+            kind?.let { result += UsageEvent(it, event.packageName, event.timeStamp) }
         }
         return result
+    }
+
+    private companion object {
+        const val DEVICE_SHUTDOWN = 26
     }
 }

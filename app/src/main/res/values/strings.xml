@@ -173,4 +173,14 @@
     <string name="selected_count">%1$d SELECTED</string>
     <string name="search_settings">Search settings</string>
     <string name="clear">Clear</string>
+    <string name="water">Water</string>
+    <string name="water_reminder">Water reminder</string>
+    <string name="water_reminder_detail">A gentle nudge to drink water</string>
+    <string name="water_every">Remind every</string>
+    <string name="water_hours">Active hours</string>
+    <string name="minutes_value">%1$d min</string>
+    <string name="hours_range">%1$s – %2$s</string>
+    <string name="water_channel">Water reminders</string>
+    <string name="water_title">Drink some water</string>
+    <string name="water_text">A glass now keeps you sharp.</string>
 </resources>

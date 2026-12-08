@@ -17,6 +17,7 @@ class WellbeingWorker(context: Context, params: WorkerParameters) : CoroutineWor
         val settings = container.settingsRepository.settings.first()
         container.grayscaleController.sync(settings)
         container.limitNotifier.notifyExceeded(settings, container::labelFor)
+        container.waterReminder.remindIfDue(settings.waterReminder)
         return Result.success()
     }
 }

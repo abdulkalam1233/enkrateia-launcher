@@ -48,6 +48,7 @@ data class LauncherSettings(
     val homeTextSize: HomeTextSize = HomeTextSize.MEDIUM,
     val doubleTapToLock: Boolean = true,
     val clockStyle: ClockStyle = ClockStyle.RING,
+    val waterReminder: WaterReminderSettings = WaterReminderSettings(),
 ) {
     fun homeAppearance() = HomeAppearance(
         showClock = homeShowClock,

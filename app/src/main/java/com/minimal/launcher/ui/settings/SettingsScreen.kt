@@ -6,6 +6,15 @@ import androidx.compose.foundation.layout.imePadding
 import com.minimal.launcher.ui.components.LocalSettingsQuery
 import com.minimal.launcher.ui.components.SettingsSearchField
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.ui.platform.LocalContext
+import java.time.format.FormatStyle
+import java.time.format.DateTimeFormatter
+import java.time.LocalTime
+import com.minimal.launcher.domain.ActiveHours
+import androidx.core.content.ContextCompat
+import android.os.Build
+import android.content.pm.PackageManager
+import android.content.Context
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -75,6 +84,10 @@ fun SettingsScreen(
     }
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { restoreUri = it; dialog = SettingsDialog.RESTORE_CONFIRM }
+    }
+    val context = LocalContext.current
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) viewModel.update { it.copy(waterReminder = it.waterReminder.copy(enabled = true)) }
     }
     val calendarPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         viewModel.update { it.copy(showCalendar = granted) }
@@ -210,6 +223,27 @@ fun SettingsScreen(
                     "${settings.sessionTimerPackages.size}",
                     detail = stringResource(R.string.ask_duration_detail),
                 ) { dialog = SettingsDialog.SESSION_TIMER_APPS }
+            }
+        }
+        item { SectionTitle(stringResource(R.string.water)) }
+        item {
+            val water = settings.waterReminder
+            SettingsGroup(section = stringResource(R.string.water)) {
+                ToggleRow(stringResource(R.string.water_reminder), water.enabled, stringResource(R.string.water_reminder_detail)) { enabled ->
+                    if (enabled && needsNotificationPermission(context)) {
+                        notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        viewModel.update { it.copy(waterReminder = it.waterReminder.copy(enabled = enabled)) }
+                    }
+                }
+                if (water.enabled) {
+                    SettingRow(stringResource(R.string.water_every), stringResource(R.string.minutes_value, water.intervalMinutes)) {
+                        viewModel.update { it.copy(waterReminder = it.waterReminder.nextInterval()) }
+                    }
+                    SettingRow(stringResource(R.string.water_hours), hoursLabel(water.activeHours)) {
+                        viewModel.update { it.copy(waterReminder = it.waterReminder.nextActiveHours()) }
+                    }
+                }
             }
         }
         item { SectionTitle(stringResource(R.string.ad_blocking)) }
@@ -492,3 +526,13 @@ private fun FavouritesDialog(
 private val PAUSE_LENGTHS = listOf(5, 10, 15)
 
 private fun nextPauseLength(current: Int) = PAUSE_LENGTHS.firstOrNull { it > current } ?: PAUSE_LENGTHS.first()
+
+@Composable
+private fun hoursLabel(hours: ActiveHours): String {
+    val format = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+    return stringResource(R.string.hours_range, LocalTime.of(hours.startHour, 0).format(format), LocalTime.of(hours.endHour, 0).format(format))
+}
+
+private fun needsNotificationPermission(context: Context) =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED

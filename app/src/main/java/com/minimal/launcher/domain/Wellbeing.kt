@@ -74,31 +74,47 @@ object NotificationFilterPolicy {
     }
 }
 
-data class ForegroundEvent(
+enum class UsageEventKind { APP_RESUMED, APP_PAUSED, SCREEN_OFF }
+
+data class UsageEvent(
+    val kind: UsageEventKind,
     val packageName: String,
-    val className: String,
-    val isForeground: Boolean,
     val timeMillis: Long,
 )
 
 object UsageCalculator {
-    fun foregroundTime(events: List<ForegroundEvent>, startMillis: Long, endMillis: Long): Map<String, Duration> {
+    fun foregroundTime(events: List<UsageEvent>, startMillis: Long, endMillis: Long): Map<String, Duration> {
         val totals = mutableMapOf<String, Long>()
-        val openedAt = mutableMapOf<String, Long>()
-        val seen = mutableSetOf<String>()
+        var current: String? = null
+        var since = startMillis
+        var anySeen = false
+
+        fun close(at: Long) {
+            current?.let { totals.merge(it, (at - since).coerceAtLeast(0), Long::plus) }
+            current = null
+        }
+
         events.sortedBy { it.timeMillis }.forEach { event ->
-            val activity = "${event.packageName}/${event.className}"
-            if (event.isForeground) {
-                openedAt[activity] = event.timeMillis
-            } else {
-                val from = openedAt.remove(activity) ?: startMillis.takeIf { activity !in seen }
-                from?.let { totals.merge(event.packageName, event.timeMillis - it, Long::plus) }
+            val at = event.timeMillis.coerceIn(startMillis, endMillis)
+            when (event.kind) {
+                UsageEventKind.APP_RESUMED -> if (current != event.packageName) {
+                    close(at)
+                    current = event.packageName
+                    since = at
+                }
+                UsageEventKind.APP_PAUSED -> when {
+                    current == event.packageName -> close(at)
+                    current == null && !anySeen -> {
+                        current = event.packageName
+                        since = startMillis
+                        close(at)
+                    }
+                }
+                UsageEventKind.SCREEN_OFF -> close(at)
             }
-            seen += activity
+            anySeen = true
         }
-        openedAt.forEach { (activity, from) ->
-            totals.merge(activity.substringBefore('/'), endMillis - from, Long::plus)
-        }
+        close(endMillis)
         return totals.filterValues { it > 0 }.mapValues { Duration.ofMillis(it.value) }
     }
 }
