@@ -5,12 +5,34 @@ import kotlinx.serialization.Serializable
 enum class SwipeDirection { LEFT, RIGHT }
 
 @Serializable
+data class WeatherCity(val name: String, val latitude: Double, val longitude: Double)
+
+@Serializable
+data class LockWallpaperSettings(
+    val enabled: Boolean = false,
+    val intention: String = "",
+    val showScreenTime: Boolean = true,
+    val darkBackground: Boolean = true,
+)
+
+@Serializable
 data class LauncherSettings(
     val favourites: List<String> = emptyList(),
     val hidden: Set<String> = emptySet(),
     val renames: Map<String, String> = emptyMap(),
     val swipeLeftApp: String? = null,
     val swipeRightApp: String? = null,
+    val dailyLimitsMinutes: Map<String, Int> = emptyMap(),
+    val mindfulDelayPackages: Set<String> = emptySet(),
+    val mindfulDelaySeconds: Int = 10,
+    val focusSchedules: List<FocusSchedule> = emptyList(),
+    val notificationFilterEnabled: Boolean = false,
+    val notificationAllowlist: Set<String> = emptySet(),
+    val grayscaleEnabled: Boolean = false,
+    val weatherCity: WeatherCity? = null,
+    val showCalendar: Boolean = false,
+    val lockWallpaper: LockWallpaperSettings = LockWallpaperSettings(),
+    val onboardingDone: Boolean = false,
 ) {
     fun isFavourite(key: AppKey) = key.value in favourites
 
@@ -35,4 +57,17 @@ data class LauncherSettings(
         SwipeDirection.LEFT -> copy(swipeLeftApp = key?.value)
         SwipeDirection.RIGHT -> copy(swipeRightApp = key?.value)
     }
+
+    fun withDailyLimit(packageName: String, minutes: Int?) =
+        if (minutes == null) copy(dailyLimitsMinutes = dailyLimitsMinutes - packageName)
+        else copy(dailyLimitsMinutes = dailyLimitsMinutes + (packageName to minutes))
+
+    fun toggleMindfulDelay(packageName: String) =
+        if (packageName in mindfulDelayPackages) copy(mindfulDelayPackages = mindfulDelayPackages - packageName)
+        else copy(mindfulDelayPackages = mindfulDelayPackages + packageName)
+
+    fun upsertSchedule(schedule: FocusSchedule) =
+        copy(focusSchedules = focusSchedules.filterNot { it.id == schedule.id } + schedule)
+
+    fun removeSchedule(id: String) = copy(focusSchedules = focusSchedules.filterNot { it.id == id })
 }

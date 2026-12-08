@@ -4,15 +4,40 @@ import android.content.Context
 import android.content.pm.LauncherApps
 import androidx.datastore.preferences.preferencesDataStore
 import com.minimal.launcher.data.AppRepository
+import com.minimal.launcher.data.BackupManager
+import com.minimal.launcher.data.CalendarRepository
+import com.minimal.launcher.data.DigestRepository
+import com.minimal.launcher.data.GrayscaleController
+import com.minimal.launcher.data.LimitNotifier
+import com.minimal.launcher.data.LockWallpaperApplier
+import com.minimal.launcher.data.PermissionChecker
 import com.minimal.launcher.data.SettingsRepository
 import com.minimal.launcher.data.SystemActions
+import com.minimal.launcher.data.UsageRepository
+import com.minimal.launcher.data.WeatherRepository
+import java.io.File
 
 private val Context.settingsDataStore by preferencesDataStore(name = "settings")
 
-class AppContainer(context: Context) {
+class AppContainer(private val context: Context) {
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
 
     val appRepository = AppRepository(launcherApps, context.packageName)
     val settingsRepository = SettingsRepository(context.settingsDataStore)
     val systemActions = SystemActions(context, launcherApps)
+    val usageRepository = UsageRepository(context)
+    val grayscaleController = GrayscaleController(context)
+    val digestRepository = DigestRepository(File(context.filesDir, "notification_digest.json"))
+    val weatherRepository = WeatherRepository()
+    val calendarRepository = CalendarRepository(context)
+    val lockWallpaperApplier = LockWallpaperApplier(context, usageRepository)
+    val limitNotifier = LimitNotifier(context, usageRepository)
+    val backupManager = BackupManager(context, settingsRepository)
+    val permissionChecker = PermissionChecker(context, usageRepository, grayscaleController, calendarRepository)
+
+    @Suppress("DEPRECATION")
+    fun labelFor(packageName: String): String = runCatching {
+        val pm = context.packageManager
+        pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()
+    }.getOrDefault(packageName)
 }
