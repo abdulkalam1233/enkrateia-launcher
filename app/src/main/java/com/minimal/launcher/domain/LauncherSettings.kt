@@ -41,6 +41,7 @@ data class LauncherSettings(
     val adBlockEnabled: Boolean = false,
     val dnsProvider: DnsProvider = DnsProvider.ADGUARD,
     val customDnsHost: String = "",
+    val showHomeSettingsButton: Boolean = true,
 ) {
     fun adBlockHost(): String? = dnsProvider.host ?: customDnsHost.trim().takeIf { it.isNotEmpty() }
 

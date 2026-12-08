@@ -192,6 +192,13 @@ fun SettingsScreen(
         item { SectionTitle(stringResource(R.string.general)) }
         item { SettingRow(stringResource(R.string.set_default_launcher), onClick = viewModel::openDefaultLauncherSettings) }
         item {
+            ToggleRow(
+                stringResource(R.string.show_home_settings_button),
+                settings.showHomeSettingsButton,
+                stringResource(R.string.show_home_settings_button_detail),
+            ) { show -> viewModel.update { it.copy(showHomeSettingsButton = show) } }
+        }
+        item {
             SettingRow(stringResource(R.string.swipe_left), labelOf(settings.swipeLeftApp) ?: none) {
                 dialog = SettingsDialog.SWIPE_LEFT
             }

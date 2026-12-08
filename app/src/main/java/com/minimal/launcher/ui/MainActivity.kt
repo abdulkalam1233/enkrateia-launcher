@@ -80,6 +80,7 @@ class MainActivity : ComponentActivity() {
                 onSwipeLeft = { launcherViewModel.launchSwipeApp(SwipeDirection.LEFT) },
                 onSwipeRight = { launcherViewModel.launchSwipeApp(SwipeDirection.RIGHT) },
                 onLongPress = { screen = Screen.SETTINGS },
+                showSettingsButton = state.settings.showHomeSettingsButton,
             )
             Screen.DRAWER -> DrawerScreen(
                 apps = state.drawerApps,

@@ -115,4 +115,6 @@
     <string name="short_video_blocked">Short videos are blocked</string>
     <string name="session_over_title">Time\'s up for %1$s</string>
     <string name="session_over_text">You chose %1$d minutes</string>
+    <string name="show_home_settings_button">Show Settings on home screen</string>
+    <string name="show_home_settings_button_detail">When off, long-press the home screen or use the drawer</string>
 </resources>

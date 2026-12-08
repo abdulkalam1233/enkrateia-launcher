@@ -6,6 +6,8 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -43,6 +45,7 @@ fun HomeScreen(
     onSwipeLeft: () -> Unit,
     onSwipeRight: () -> Unit,
     onLongPress: () -> Unit,
+    showSettingsButton: Boolean,
     modifier: Modifier = Modifier,
 ) {
     var drag by remember { mutableStateOf(Offset.Zero) }
@@ -95,6 +98,18 @@ fun HomeScreen(
                 text = app.label,
                 style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.clickable { onLaunch(app) },
+            )
+        }
+        if (showSettingsButton) {
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = stringResource(R.string.settings),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .clickable(onClick = onLongPress)
+                    .padding(8.dp),
             )
         }
     }
