@@ -2,7 +2,9 @@ package com.minimal.launcher.ui.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -32,7 +34,6 @@ import com.minimal.launcher.domain.ClockFormat
 import com.minimal.launcher.domain.ClockStyle
 import com.minimal.launcher.domain.DisplayedApp
 import com.minimal.launcher.domain.DnsProvider
-import com.minimal.launcher.domain.HomeAlignment
 import com.minimal.launcher.domain.HomeTextSize
 import com.minimal.launcher.domain.next
 import com.minimal.launcher.domain.SwipeDirection
@@ -42,6 +43,8 @@ import com.minimal.launcher.ui.components.Caption
 import com.minimal.launcher.ui.components.MultiAppPickerDialog
 import com.minimal.launcher.ui.components.SectionTitle
 import com.minimal.launcher.ui.components.SettingRow
+import com.minimal.launcher.ui.components.SettingsGroup
+import com.minimal.launcher.ui.components.Footnote
 import com.minimal.launcher.ui.components.TextInputDialog
 import com.minimal.launcher.ui.components.ToggleRow
 
@@ -84,183 +87,179 @@ fun SettingsScreen(
     ) {
         item { SectionTitle(stringResource(R.string.home_screen)) }
         item {
-            SettingRow(stringResource(R.string.favourite_apps, settings.favourites.size)) { dialog = SettingsDialog.FAVOURITES }
-        }
-        item {
-            ToggleRow(stringResource(R.string.show_clock), settings.homeShowClock) { show ->
-                viewModel.update { it.copy(homeShowClock = show) }
+            SettingsGroup {
+                SettingRow(stringResource(R.string.favourite_apps_title), "${settings.favourites.size}") { dialog = SettingsDialog.FAVOURITES }
+                SettingRow(stringResource(R.string.clock_style), stringResource(settings.clockStyle.label())) {
+                    viewModel.update { it.copy(clockStyle = it.clockStyle.next(ClockStyle.values())) }
+                }
+                SettingRow(stringResource(R.string.clock_format), stringResource(settings.clockFormat.label())) {
+                    viewModel.update { it.copy(clockFormat = it.clockFormat.next(ClockFormat.values())) }
+                }
+                ToggleRow(stringResource(R.string.show_clock), settings.homeShowClock) { show ->
+                    viewModel.update { it.copy(homeShowClock = show) }
+                }
+                ToggleRow(stringResource(R.string.show_date), settings.homeShowDate) { show ->
+                    viewModel.update { it.copy(homeShowDate = show) }
+                }
             }
         }
+        item { SectionTitle(stringResource(R.string.layout)) }
         item {
-            ToggleRow(stringResource(R.string.show_date), settings.homeShowDate) { show ->
-                viewModel.update { it.copy(homeShowDate = show) }
+            SettingsGroup {
+                SettingRow(stringResource(R.string.text_size), stringResource(settings.homeTextSize.label())) {
+                    viewModel.update { it.copy(homeTextSize = it.homeTextSize.next(HomeTextSize.values())) }
+                }
+                ToggleRow(
+                    stringResource(R.string.show_home_settings_button),
+                    settings.showHomeSettingsButton,
+                    stringResource(R.string.show_home_settings_button_detail),
+                ) { show -> viewModel.update { it.copy(showHomeSettingsButton = show) } }
             }
         }
+        item { SectionTitle(stringResource(R.string.gestures)) }
         item {
-            SettingRow(stringResource(R.string.clock_style), stringResource(settings.clockStyle.label())) {
-                viewModel.update { it.copy(clockStyle = it.clockStyle.next(ClockStyle.values())) }
+            SettingsGroup {
+                SettingRow(stringResource(R.string.swipe_left), labelOf(settings.swipeLeftApp) ?: none) { dialog = SettingsDialog.SWIPE_LEFT }
+                SettingRow(stringResource(R.string.swipe_right), labelOf(settings.swipeRightApp) ?: none) { dialog = SettingsDialog.SWIPE_RIGHT }
+                ToggleRow(stringResource(R.string.double_tap_lock), settings.doubleTapToLock, stringResource(R.string.double_tap_lock_detail)) { on ->
+                    viewModel.update { it.copy(doubleTapToLock = on) }
+                }
             }
-        }
-        item {
-            SettingRow(stringResource(R.string.clock_format), stringResource(settings.clockFormat.label())) {
-                viewModel.update { it.copy(clockFormat = it.clockFormat.next(ClockFormat.values())) }
-            }
-        }
-        item {
-            SettingRow(stringResource(R.string.alignment), stringResource(settings.homeAlignment.label())) {
-                viewModel.update { it.copy(homeAlignment = it.homeAlignment.next(HomeAlignment.values())) }
-            }
-        }
-        item {
-            SettingRow(stringResource(R.string.text_size), stringResource(settings.homeTextSize.label())) {
-                viewModel.update { it.copy(homeTextSize = it.homeTextSize.next(HomeTextSize.values())) }
-            }
-        }
-        item {
-            SettingRow(stringResource(R.string.swipe_left), labelOf(settings.swipeLeftApp) ?: none) {
-                dialog = SettingsDialog.SWIPE_LEFT
-            }
-        }
-        item {
-            SettingRow(stringResource(R.string.swipe_right), labelOf(settings.swipeRightApp) ?: none) {
-                dialog = SettingsDialog.SWIPE_RIGHT
-            }
-        }
-        item {
-            ToggleRow(stringResource(R.string.double_tap_lock), settings.doubleTapToLock, stringResource(R.string.double_tap_lock_detail)) { on ->
-                viewModel.update { it.copy(doubleTapToLock = on) }
-            }
-        }
-        item {
-            ToggleRow(
-                stringResource(R.string.show_home_settings_button),
-                settings.showHomeSettingsButton,
-                stringResource(R.string.show_home_settings_button_detail),
-            ) { show -> viewModel.update { it.copy(showHomeSettingsButton = show) } }
         }
 
         item { SectionTitle(stringResource(R.string.wellbeing)) }
-        item { SettingRow(stringResource(R.string.focus_schedules), "${settings.focusSchedules.size}", onOpenFocus) }
-        item { SettingRow(stringResource(R.string.notification_digest), onClick = onOpenDigest) }
         item {
-            ToggleRow(
-                title = stringResource(R.string.notification_filter),
-                checked = settings.notificationFilterEnabled,
-                detail = if (permissions.hasNotificationAccess) stringResource(R.string.notification_filter_detail)
-                else stringResource(R.string.grant_notification_access),
-            ) { enabled ->
-                if (!permissions.hasNotificationAccess) viewModel.openNotificationAccessSettings()
-                viewModel.update { it.copy(notificationFilterEnabled = enabled) }
+            SettingsGroup {
+                SettingRow(stringResource(R.string.focus_schedules), "${settings.focusSchedules.size}", onClick = onOpenFocus)
+                ToggleRow(stringResource(R.string.grayscale), settings.grayscaleEnabled) { enabled ->
+                    if (!permissions.canControlGrayscale) dialog = SettingsDialog.GRAYSCALE_SETUP
+                    else viewModel.update { it.copy(grayscaleEnabled = enabled) }
+                }
             }
         }
+
+        item { SectionTitle(stringResource(R.string.notifications)) }
         item {
-            SettingRow(stringResource(R.string.allowed_apps, settings.notificationAllowlist.size)) {
-                dialog = SettingsDialog.ALLOWLIST
-            }
-        }
-        item {
-            ToggleRow(stringResource(R.string.grayscale), settings.grayscaleEnabled) { enabled ->
-                if (!permissions.canControlGrayscale) dialog = SettingsDialog.GRAYSCALE_SETUP
-                else viewModel.update { it.copy(grayscaleEnabled = enabled) }
+            SettingsGroup {
+                ToggleRow(
+                    title = stringResource(R.string.notification_filter),
+                    checked = settings.notificationFilterEnabled,
+                    detail = if (permissions.hasNotificationAccess) stringResource(R.string.notification_filter_detail)
+                    else stringResource(R.string.grant_notification_access),
+                ) { enabled ->
+                    if (!permissions.hasNotificationAccess) viewModel.openNotificationAccessSettings()
+                    viewModel.update { it.copy(notificationFilterEnabled = enabled) }
+                }
+                SettingRow(stringResource(R.string.allowed_apps_title), "${settings.notificationAllowlist.size}") { dialog = SettingsDialog.ALLOWLIST }
+                SettingRow(stringResource(R.string.notification_digest), onClick = onOpenDigest)
             }
         }
 
         item { SectionTitle(stringResource(R.string.blocking)) }
         if (!permissions.hasAccessibility) {
             item {
-                SettingRow(stringResource(R.string.permission_accessibility), stringResource(R.string.grant_accessibility)) {
-                    viewModel.openAccessibilitySettings()
+                SettingsGroup {
+                    SettingRow(stringResource(R.string.turn_on_accessibility), detail = stringResource(R.string.accessibility_powers)) {
+                        viewModel.openAccessibilitySettings()
+                    }
                 }
-            }
-            item { Caption(stringResource(R.string.accessibility_restricted)) }
-        }
-        item {
-            ToggleRow(stringResource(R.string.strict_mode), settings.strictMode, stringResource(R.string.strict_mode_detail)) { enabled ->
-                viewModel.update { it.copy(strictMode = enabled) }
+                Footnote(stringResource(R.string.accessibility_restricted))
+                Spacer(modifier = Modifier.height(12.dp))
             }
         }
         item {
-            ToggleRow(stringResource(R.string.block_short_videos), settings.blockShortVideos) { enabled ->
-                viewModel.update { it.copy(blockShortVideos = enabled) }
-            }
-        }
-        item {
-            ToggleRow(stringResource(R.string.show_open_timer), settings.showOpenTimer) { enabled ->
-                viewModel.update { it.copy(showOpenTimer = enabled) }
-            }
-        }
-        if (!settings.showOpenTimer) {
-            item {
-                SettingRow(stringResource(R.string.open_timer_apps, settings.openTimerPackages.size)) {
-                    dialog = SettingsDialog.OPEN_TIMER_APPS
+            SettingsGroup {
+                ToggleRow(stringResource(R.string.strict_mode), settings.strictMode, stringResource(R.string.strict_mode_detail)) { enabled ->
+                    viewModel.update { it.copy(strictMode = enabled) }
+                }
+                ToggleRow(stringResource(R.string.block_short_videos), settings.blockShortVideos) { enabled ->
+                    viewModel.update { it.copy(blockShortVideos = enabled) }
+                }
+                SettingRow(stringResource(R.string.ask_duration_apps_title), "${settings.sessionTimerPackages.size}") {
+                    dialog = SettingsDialog.SESSION_TIMER_APPS
                 }
             }
         }
+        item { SectionTitle(stringResource(R.string.app_timer)) }
         item {
-            SettingRow(stringResource(R.string.ask_duration_apps, settings.sessionTimerPackages.size)) {
-                dialog = SettingsDialog.SESSION_TIMER_APPS
+            SettingsGroup {
+                ToggleRow(stringResource(R.string.show_open_timer), settings.showOpenTimer) { enabled ->
+                    viewModel.update { it.copy(showOpenTimer = enabled) }
+                }
+                if (!settings.showOpenTimer) {
+                    SettingRow(stringResource(R.string.open_timer_apps_title), "${settings.openTimerPackages.size}") {
+                        dialog = SettingsDialog.OPEN_TIMER_APPS
+                    }
+                }
             }
         }
+        item { SectionTitle(stringResource(R.string.ad_blocking)) }
         item {
-            ToggleRow(stringResource(R.string.block_ads), settings.adBlockEnabled, stringResource(R.string.block_ads_detail)) { enabled ->
-                if (!viewModel.canWriteSecureSettings()) dialog = SettingsDialog.GRAYSCALE_SETUP
-                else viewModel.setAdBlock(enabled)
-            }
-        }
-        item {
-            SettingRow(stringResource(R.string.dns_provider), dnsLabel(settings.dnsProvider, settings.customDnsHost)) {
-                dialog = SettingsDialog.DNS_PROVIDER
+            SettingsGroup {
+                ToggleRow(stringResource(R.string.block_ads), settings.adBlockEnabled, stringResource(R.string.block_ads_detail)) { enabled ->
+                    if (!viewModel.canWriteSecureSettings()) dialog = SettingsDialog.GRAYSCALE_SETUP
+                    else viewModel.setAdBlock(enabled)
+                }
+                SettingRow(stringResource(R.string.dns_provider), dnsLabel(settings.dnsProvider, settings.customDnsHost)) {
+                    dialog = SettingsDialog.DNS_PROVIDER
+                }
             }
         }
 
         item { SectionTitle(stringResource(R.string.widgets)) }
         item {
-            SettingRow(stringResource(R.string.weather_city), settings.weatherCity?.name ?: none) {
-                dialog = SettingsDialog.CITY
-            }
-        }
-        item {
-            ToggleRow(stringResource(R.string.show_calendar), settings.showCalendar) { enabled ->
-                if (enabled && !permissions.hasCalendar) calendarPermission.launch(android.Manifest.permission.READ_CALENDAR)
-                else viewModel.update { it.copy(showCalendar = enabled) }
+            SettingsGroup {
+                SettingRow(stringResource(R.string.weather_city), settings.weatherCity?.name ?: none) { dialog = SettingsDialog.CITY }
+                ToggleRow(stringResource(R.string.show_calendar), settings.showCalendar) { enabled ->
+                    if (enabled && !permissions.hasCalendar) calendarPermission.launch(android.Manifest.permission.READ_CALENDAR)
+                    else viewModel.update { it.copy(showCalendar = enabled) }
+                }
             }
         }
 
         item { SectionTitle(stringResource(R.string.lock_wallpaper)) }
         item {
-            ToggleRow(stringResource(R.string.lock_wallpaper_enabled), settings.lockWallpaper.enabled) { enabled ->
-                viewModel.updateLockWallpaper { it.copy(lockWallpaper = it.lockWallpaper.copy(enabled = enabled)) }
-            }
-        }
-        if (settings.lockWallpaper.enabled) {
-            item {
-                SettingRow(stringResource(R.string.intention), settings.lockWallpaper.intention.ifBlank { none }) {
-                    dialog = SettingsDialog.INTENTION
+            SettingsGroup {
+                ToggleRow(stringResource(R.string.lock_wallpaper_enabled), settings.lockWallpaper.enabled) { enabled ->
+                    viewModel.updateLockWallpaper { it.copy(lockWallpaper = it.lockWallpaper.copy(enabled = enabled)) }
+                }
+                if (settings.lockWallpaper.enabled) {
+                    SettingRow(stringResource(R.string.intention), settings.lockWallpaper.intention.ifBlank { none }) {
+                        dialog = SettingsDialog.INTENTION
+                    }
+                    ToggleRow(stringResource(R.string.show_screen_time), settings.lockWallpaper.showScreenTime) { show ->
+                        viewModel.updateLockWallpaper { it.copy(lockWallpaper = it.lockWallpaper.copy(showScreenTime = show)) }
+                    }
+                    ToggleRow(stringResource(R.string.dark_background), settings.lockWallpaper.darkBackground) { dark ->
+                        viewModel.updateLockWallpaper { it.copy(lockWallpaper = it.lockWallpaper.copy(darkBackground = dark)) }
+                    }
+                    SettingRow(stringResource(R.string.apply_now), onClick = viewModel::applyLockWallpaperNow)
                 }
             }
-            item {
-                ToggleRow(stringResource(R.string.show_screen_time), settings.lockWallpaper.showScreenTime) { show ->
-                    viewModel.updateLockWallpaper { it.copy(lockWallpaper = it.lockWallpaper.copy(showScreenTime = show)) }
-                }
-            }
-            item {
-                ToggleRow(stringResource(R.string.dark_background), settings.lockWallpaper.darkBackground) { dark ->
-                    viewModel.updateLockWallpaper { it.copy(lockWallpaper = it.lockWallpaper.copy(darkBackground = dark)) }
-                }
-            }
-            item { SettingRow(stringResource(R.string.apply_now), onClick = viewModel::applyLockWallpaperNow) }
         }
 
         item { SectionTitle(stringResource(R.string.general)) }
-        item { SettingRow(stringResource(R.string.set_default_launcher), onClick = viewModel::openDefaultLauncherSettings) }
-        item { SettingRow(stringResource(R.string.backup)) { exportLauncher.launch("minimal-launcher-backup.json") } }
-        item { SettingRow(stringResource(R.string.restore)) { restoreLauncher.launch(arrayOf("application/json", "text/plain")) } }
+        item {
+            SettingsGroup {
+                SettingRow(stringResource(R.string.set_default_launcher), onClick = viewModel::openDefaultLauncherSettings)
+                SettingRow(stringResource(R.string.backup)) { exportLauncher.launch("dumb-phone-backup.json") }
+                SettingRow(stringResource(R.string.restore)) { restoreLauncher.launch(arrayOf("application/json", "text/plain")) }
+            }
+        }
 
         item { SectionTitle(stringResource(R.string.hidden_apps)) }
-        if (hiddenApps.isEmpty()) item { Caption(stringResource(R.string.no_hidden_apps)) }
-        items(hiddenApps, key = { it.key.value }) { app ->
-            SettingRow(app.label, stringResource(R.string.tap_to_unhide)) { viewModel.update { it.unhide(app.key) } }
+        item {
+            if (hiddenApps.isEmpty()) {
+                Footnote(stringResource(R.string.no_hidden_apps))
+            } else {
+                SettingsGroup {
+                    hiddenApps.forEach { app ->
+                        SettingRow(app.label, stringResource(R.string.unhide)) { viewModel.update { it.unhide(app.key) } }
+                    }
+                }
+            }
         }
+        item { Spacer(modifier = Modifier.height(32.dp)) }
     }
 
     when (dialog) {
@@ -417,11 +416,6 @@ private fun ClockFormat.label() = when (this) {
     ClockFormat.TWENTY_FOUR_HOUR -> R.string.clock_24
 }
 
-private fun HomeAlignment.label() = when (this) {
-    HomeAlignment.START -> R.string.align_left
-    HomeAlignment.CENTER -> R.string.align_center
-    HomeAlignment.END -> R.string.align_right
-}
 
 private fun HomeTextSize.label() = when (this) {
     HomeTextSize.SMALL -> R.string.size_small

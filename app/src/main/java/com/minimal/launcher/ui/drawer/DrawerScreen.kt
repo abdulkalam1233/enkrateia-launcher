@@ -3,6 +3,7 @@ package com.minimal.launcher.ui.drawer
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,8 +41,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.minimal.launcher.R
-import com.minimal.launcher.ui.components.ActionSheet
-import com.minimal.launcher.ui.components.SheetAction
+import com.minimal.launcher.ui.components.AppMenu
+import com.minimal.launcher.ui.components.MenuAction
 import com.minimal.launcher.domain.DisplayedApp
 
 @Composable
@@ -147,7 +148,10 @@ private fun DrawerRow(
     var renaming by remember { mutableStateOf(false) }
     var choosingLimit by remember { mutableStateOf(false) }
 
-    Column {
+    val on = stringResource(R.string.on)
+    val off = stringResource(R.string.off)
+    fun state(enabled: Boolean) = if (enabled) on else off
+    Box {
         Text(
             text = app.label,
             style = MaterialTheme.typography.headlineSmall,
@@ -156,33 +160,28 @@ private fun DrawerRow(
                 .combinedClickable(onClick = { onLaunch(app) }, onLongClick = { menuOpen = true })
                 .padding(horizontal = 8.dp, vertical = 12.dp),
         )
-    }
-
-    if (menuOpen) {
-        val on = stringResource(R.string.on)
-        val off = stringResource(R.string.off)
-        fun state(enabled: Boolean) = if (enabled) on else off
-        ActionSheet(
+        AppMenu(
+            expanded = menuOpen,
             title = app.label,
             onDismiss = { menuOpen = false },
             groups = listOf(
                 listOf(
-                    SheetAction(stringResource(if (app.isFavourite) R.string.remove_favourite else R.string.add_favourite)) { onToggleFavourite(app) },
-                    SheetAction(stringResource(R.string.rename)) { renaming = true },
+                    MenuAction(stringResource(if (app.isFavourite) R.string.remove_favourite else R.string.add_favourite)) { onToggleFavourite(app) },
+                    MenuAction(stringResource(R.string.rename)) { renaming = true },
                 ),
                 listOf(
-                    SheetAction(
+                    MenuAction(
                         stringResource(R.string.daily_limit),
                         limitMinutes?.let { stringResource(R.string.minutes, it) } ?: stringResource(R.string.no_limit),
                     ) { choosingLimit = true },
-                    SheetAction(stringResource(R.string.mindful_pause_on), state(isDelayed)) { onToggleMindfulDelay(app) },
-                    SheetAction(stringResource(R.string.menu_ask_duration_on), state(asksDuration)) { onToggleSessionTimer(app) },
-                    SheetAction(stringResource(R.string.menu_open_timer_on), state(showsTimer)) { onToggleOpenTimer(app) },
+                    MenuAction(stringResource(R.string.menu_pause_first), state(isDelayed)) { onToggleMindfulDelay(app) },
+                    MenuAction(stringResource(R.string.menu_ask_how_long), state(asksDuration)) { onToggleSessionTimer(app) },
+                    MenuAction(stringResource(R.string.menu_show_timer), state(showsTimer)) { onToggleOpenTimer(app) },
                 ),
                 listOf(
-                    SheetAction(stringResource(R.string.app_info)) { onAppInfo(app) },
-                    SheetAction(stringResource(R.string.hide)) { onHide(app) },
-                    SheetAction(stringResource(R.string.uninstall), destructive = true) { onUninstall(app) },
+                    MenuAction(stringResource(R.string.app_info)) { onAppInfo(app) },
+                    MenuAction(stringResource(R.string.hide)) { onHide(app) },
+                    MenuAction(stringResource(R.string.uninstall), destructive = true) { onUninstall(app) },
                 ),
             ),
         )

@@ -35,6 +35,9 @@ import com.minimal.launcher.ui.components.Caption
 import com.minimal.launcher.ui.components.MultiAppPickerDialog
 import com.minimal.launcher.ui.components.SectionTitle
 import com.minimal.launcher.ui.components.SettingRow
+import com.minimal.launcher.ui.components.Footnote
+import com.minimal.launcher.ui.components.ScreenTitle
+import com.minimal.launcher.ui.components.SettingsGroup
 import com.minimal.launcher.ui.components.ToggleRow
 import java.time.DayOfWeek
 import java.time.LocalTime
@@ -59,14 +62,16 @@ fun FocusScreen(
             .systemBarsPadding()
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        item { SectionTitle(stringResource(R.string.focus_schedules)) }
-        if (schedules.isEmpty()) item { Caption(stringResource(R.string.no_schedules)) }
-        items(schedules, key = { it.id }) { schedule ->
-            SettingRow(title = schedule.name, value = summary(schedule)) { editing = schedule }
-        }
+        item { ScreenTitle(stringResource(R.string.focus_schedules)) }
+        if (schedules.isEmpty()) item { Footnote(stringResource(R.string.no_schedules)) }
         item {
-            SettingRow(stringResource(R.string.add_schedule)) {
-                editing = FocusSchedule(id = UUID.randomUUID().toString(), name = "Focus")
+            SettingsGroup(modifier = Modifier.padding(top = 16.dp)) {
+                schedules.forEach { schedule ->
+                    SettingRow(title = schedule.name, detail = summary(schedule)) { editing = schedule }
+                }
+                SettingRow(stringResource(R.string.add_schedule)) {
+                    editing = FocusSchedule(id = UUID.randomUUID().toString(), name = "Focus")
+                }
             }
         }
     }

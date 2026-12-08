@@ -14,10 +14,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,7 +46,6 @@ import com.minimal.launcher.R
 import com.minimal.launcher.domain.ClockFormat
 import com.minimal.launcher.domain.ClockStyle
 import com.minimal.launcher.domain.DisplayedApp
-import com.minimal.launcher.domain.HomeAlignment
 import com.minimal.launcher.domain.HomeAppearance
 import com.minimal.launcher.ui.HomeWidgets
 import kotlinx.coroutines.delay
@@ -75,17 +74,19 @@ fun HomeScreen(
     var drag by remember { mutableStateOf(Offset.Zero) }
     var editing by remember { mutableStateOf(false) }
     BackHandler(enabled = editing) { editing = false }
-    val horizontal = appearance.alignment.toHorizontal()
-    val textAlign = appearance.alignment.toTextAlign()
     val scale = appearance.textSize.scale
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .systemBarsPadding()
-            .padding(horizontal = 28.dp, vertical = 40.dp)
-            .pointerInput(onDoubleTap) {
-                detectTapGestures(onLongPress = { onOpenSettings() }, onDoubleTap = onDoubleTap?.let { action -> { action() } })
+            .padding(horizontal = 28.dp, vertical = 24.dp)
+            .pointerInput(onDoubleTap, editing) {
+                detectTapGestures(
+                    onTap = { if (editing) editing = false },
+                    onLongPress = { if (!editing) onOpenSettings() },
+                    onDoubleTap = onDoubleTap?.takeUnless { editing }?.let { action -> { action() } },
+                )
             }
             .pointerInput(Unit) {
                 detectDragGestures(
@@ -105,51 +106,54 @@ fun HomeScreen(
                     },
                 )
             },
-        horizontalAlignment = horizontal,
-        verticalArrangement = Arrangement.spacedBy(if (editing) 8.dp else 20.dp),
     ) {
-        ClockHeader(appearance, horizontal)
-        listOfNotNull(widgets.weather, widgets.nextEvent).forEach {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodyMedium.scaled(scale),
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-                textAlign = textAlign,
-            )
+        val headerAlignment = if (appearance.clockStyle == ClockStyle.RING) Alignment.CenterHorizontally else Alignment.Start
+        Column(
+            horizontalAlignment = headerAlignment,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp),
+        ) {
+            ClockHeader(appearance, headerAlignment)
+            val glance = listOfNotNull(widgets.weather, widgets.nextEvent)
+            if (glance.isNotEmpty()) {
+                Text(
+                    text = glance.joinToString("  ·  "),
+                    style = MaterialTheme.typography.bodyMedium.scaled(scale),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = if (headerAlignment == Alignment.CenterHorizontally) TextAlign.Center else TextAlign.Start,
+                )
+            }
         }
-        if (favourites.isEmpty()) {
-            Text(
-                text = stringResource(R.string.no_favourites),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
-                textAlign = textAlign,
-            )
+        Spacer(modifier = Modifier.height(48.dp))
+        Column(
+            verticalArrangement = Arrangement.spacedBy(if (editing) 8.dp else 4.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            if (favourites.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.no_favourites),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            favourites.forEachIndexed { index, app ->
+                FavouriteRow(
+                    app = app,
+                    style = MaterialTheme.typography.headlineMedium.scaled(scale),
+                    editing = editing,
+                    canMoveUp = index > 0,
+                    canMoveDown = index < favourites.lastIndex,
+                    onLaunch = onLaunch,
+                    onStartEditing = { editing = true },
+                    onRemove = onRemoveFavourite,
+                    onMove = onMoveFavourite,
+                )
+            }
         }
-        favourites.forEachIndexed { index, app ->
-            FavouriteRow(
-                app = app,
-                style = MaterialTheme.typography.headlineMedium.scaled(scale),
-                textAlign = textAlign,
-                editing = editing,
-                canMoveUp = index > 0,
-                canMoveDown = index < favourites.lastIndex,
-                onLaunch = onLaunch,
-                onStartEditing = { editing = true },
-                onRemove = onRemoveFavourite,
-                onMove = onMoveFavourite,
-            )
-        }
-        if (editing) {
-            TextButton(
-                onClick = { editing = false },
-                colors = ButtonDefaults.textButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-            ) { Text(stringResource(R.string.done), modifier = Modifier.padding(horizontal = 12.dp)) }
-        }
+        Spacer(modifier = Modifier.weight(1f))
         if (appearance.showSettingsButton) {
-            Spacer(modifier = Modifier.weight(1f))
             IconButton(onClick = onOpenSettings, modifier = Modifier.align(Alignment.End)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_settings),
@@ -166,7 +170,6 @@ fun HomeScreen(
 private fun FavouriteRow(
     app: DisplayedApp,
     style: TextStyle,
-    textAlign: TextAlign,
     editing: Boolean,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
@@ -179,8 +182,10 @@ private fun FavouriteRow(
         Text(
             text = app.label,
             style = style,
-            textAlign = textAlign,
-            modifier = Modifier.combinedClickable(onClick = { onLaunch(app) }, onLongClick = onStartEditing),
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .combinedClickable(onClick = { onLaunch(app) }, onLongClick = onStartEditing)
+                .padding(vertical = 6.dp),
         )
         return
     }
@@ -189,10 +194,10 @@ private fun FavouriteRow(
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .padding(start = 16.dp, end = 4.dp),
+            .padding(start = 20.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = app.label, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(text = app.label, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         InlineAction("↑", enabled = canMoveUp) { onMove(app, -1) }
         InlineAction("↓", enabled = canMoveDown) { onMove(app, 1) }
         InlineAction("✕", enabled = true, tint = Color(0xFFFF6B6B)) { onRemove(app) }
@@ -256,15 +261,3 @@ private fun TextStyle.scaled(scale: Float) = copy(
     fontSize = if (fontSize.isSpecified) fontSize * scale else fontSize,
     lineHeight = if (lineHeight.isSpecified) lineHeight * scale else lineHeight,
 )
-
-private fun HomeAlignment.toHorizontal() = when (this) {
-    HomeAlignment.START -> Alignment.Start
-    HomeAlignment.CENTER -> Alignment.CenterHorizontally
-    HomeAlignment.END -> Alignment.End
-}
-
-private fun HomeAlignment.toTextAlign() = when (this) {
-    HomeAlignment.START -> TextAlign.Start
-    HomeAlignment.CENTER -> TextAlign.Center
-    HomeAlignment.END -> TextAlign.End
-}

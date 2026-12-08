@@ -45,7 +45,6 @@ data class LauncherSettings(
     val homeShowClock: Boolean = true,
     val homeShowDate: Boolean = true,
     val clockFormat: ClockFormat = ClockFormat.SYSTEM,
-    val homeAlignment: HomeAlignment = HomeAlignment.START,
     val homeTextSize: HomeTextSize = HomeTextSize.MEDIUM,
     val doubleTapToLock: Boolean = true,
     val clockStyle: ClockStyle = ClockStyle.RING,
@@ -55,7 +54,6 @@ data class LauncherSettings(
         showDate = homeShowDate,
         clockFormat = clockFormat,
         clockStyle = clockStyle,
-        alignment = homeAlignment,
         textSize = homeTextSize,
         showSettingsButton = showHomeSettingsButton,
     )

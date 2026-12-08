@@ -4,6 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -20,6 +24,8 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,7 +34,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.minimal.launcher.R
 import com.minimal.launcher.domain.DisplayedApp
@@ -44,6 +52,15 @@ fun SectionTitle(text: String) {
 }
 
 @Composable
+fun ScreenTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.headlineLarge,
+        modifier = Modifier.padding(start = 4.dp, top = 24.dp, bottom = 8.dp),
+    )
+}
+
+@Composable
 fun Caption(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
@@ -53,17 +70,37 @@ fun Caption(text: String, modifier: Modifier = Modifier) {
     )
 }
 
+private val LocalInGroup = staticCompositionLocalOf { false }
+
+@Composable
+fun SettingsGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.outlineVariant),
+        verticalArrangement = Arrangement.spacedBy(1.dp),
+    ) {
+        CompositionLocalProvider(LocalInGroup provides true) { content() }
+    }
+}
+
+@Composable
+fun Footnote(text: String) {
+    Caption(text, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp))
+}
+
 @Composable
 private fun RowCard(onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
+    val standalone = !LocalInGroup.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 2.dp)
-            .clip(MaterialTheme.shapes.medium)
+            .then(if (standalone) Modifier.padding(vertical = 4.dp).clip(MaterialTheme.shapes.large) else Modifier)
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable(onClick = onClick)
-            .heightIn(min = 60.dp)
-            .padding(horizontal = 20.dp, vertical = 14.dp),
+            .heightIn(min = 56.dp)
+            .padding(start = 20.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         content = content,
@@ -71,23 +108,40 @@ private fun RowCard(onClick: () -> Unit, content: @Composable RowScope.() -> Uni
 }
 
 @Composable
-fun SettingRow(title: String, value: String? = null, onClick: () -> Unit) {
+private fun RowText(title: String, detail: String?, modifier: Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(text = title, style = MaterialTheme.typography.bodyLarge)
+        detail?.let { Caption(it) }
+    }
+}
+
+@Composable
+fun SettingRow(title: String, value: String? = null, detail: String? = null, onClick: () -> Unit) {
     RowCard(onClick) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge)
-            value?.let { Caption(it, modifier = Modifier.padding(top = 2.dp)) }
+        RowText(title, detail, Modifier.weight(1f))
+        value?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 160.dp),
+            )
         }
-        Text(text = "›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(
+            painter = painterResource(R.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.outline,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 
 @Composable
 fun ToggleRow(title: String, checked: Boolean, detail: String? = null, onChange: (Boolean) -> Unit) {
     RowCard(onClick = { onChange(!checked) }) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge)
-            detail?.let { Caption(it, modifier = Modifier.padding(top = 2.dp)) }
-        }
+        RowText(title, detail, Modifier.weight(1f))
         Switch(
             checked = checked,
             onCheckedChange = onChange,
