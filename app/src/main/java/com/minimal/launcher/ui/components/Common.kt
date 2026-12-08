@@ -23,6 +23,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -158,17 +161,79 @@ fun ToggleRow(title: String, checked: Boolean, detail: String? = null, onChange:
 }
 
 @Composable
-fun AppPickerDialog(apps: List<DisplayedApp>, onPick: (DisplayedApp?) -> Unit, onDismiss: () -> Unit) {
+fun AppPickerDialog(
+    apps: List<DisplayedApp>,
+    onPick: (DisplayedApp?) -> Unit,
+    onDismiss: () -> Unit,
+    title: String? = null,
+    selectedKey: String? = null,
+    allowNone: Boolean = false,
+) {
+    var query by remember { mutableStateOf("") }
+    val shown = apps.filter { it.label.contains(query.trim(), ignoreCase = true) }
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = MaterialTheme.shapes.large,
+        title = title?.let { { Text(it, style = MaterialTheme.typography.titleLarge) } },
         text = {
-            LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
-                item { SettingRow(stringResource(R.string.none)) { onPick(null) } }
-                items(apps, key = { it.key.value }) { app -> SettingRow(app.label) { onPick(app) } }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                PickerSearchField(query) { query = it }
+                LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
+                    if (allowNone && query.isBlank()) {
+                        item(key = "none") {
+                            PickerRow(stringResource(R.string.none_gesture_off), selected = selectedKey == null, muted = true) { onPick(null) }
+                        }
+                    }
+                    items(shown, key = { it.key.value }) { app ->
+                        PickerRow(app.label, selected = app.key.value == selectedKey) { onPick(app) }
+                    }
+                }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+@Composable
+private fun PickerSearchField(query: String, onChange: (String) -> Unit) {
+    TextField(
+        value = query,
+        onValueChange = onChange,
+        placeholder = { Text(stringResource(R.string.search_apps)) },
+        singleLine = true,
+        shape = CircleShape,
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun PickerRow(label: String, selected: Boolean, muted: Boolean = false, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(MaterialTheme.shapes.small)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (muted && !selected) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (selected) Text("✓", style = MaterialTheme.typography.titleMedium)
+    }
 }
 
 @Composable
@@ -177,22 +242,27 @@ fun MultiAppPickerDialog(
     selectedPackages: Set<String>,
     onConfirm: (Set<String>) -> Unit,
     onDismiss: () -> Unit,
+    title: String? = null,
+    message: String? = null,
 ) {
     var selected by remember { mutableStateOf(selectedPackages) }
+    var query by remember { mutableStateOf("") }
+    val shown = apps.filter { it.label.contains(query.trim(), ignoreCase = true) }
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = MaterialTheme.shapes.large,
+        title = title?.let { { Text(it, style = MaterialTheme.typography.titleLarge) } },
         text = {
-            LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
-                items(apps, key = { it.key.value }) { app ->
-                    val packageName = app.app.packageName
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { selected = selected.toggle(packageName) },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Checkbox(checked = packageName in selected, onCheckedChange = { selected = selected.toggle(packageName) })
-                        Text(text = app.label, style = MaterialTheme.typography.bodyLarge)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                message?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                PickerSearchField(query) { query = it }
+                LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
+                    items(shown, key = { it.key.value }) { app ->
+                        val packageName = app.app.packageName
+                        PickerRow(app.label, selected = packageName in selected) { selected = selected.toggle(packageName) }
                     }
                 }
             }

@@ -175,9 +175,6 @@ fun SettingsScreen(
                 ToggleRow(stringResource(R.string.block_short_videos), settings.blockShortVideos) { enabled ->
                     viewModel.update { it.copy(blockShortVideos = enabled) }
                 }
-                SettingRow(stringResource(R.string.ask_duration_apps_title), "${settings.sessionTimerPackages.size}") {
-                    dialog = SettingsDialog.SESSION_TIMER_APPS
-                }
             }
         }
         item { SectionTitle(stringResource(R.string.app_timer)) }
@@ -191,6 +188,11 @@ fun SettingsScreen(
                         dialog = SettingsDialog.OPEN_TIMER_APPS
                     }
                 }
+                SettingRow(
+                    stringResource(R.string.ask_duration_apps_title),
+                    "${settings.sessionTimerPackages.size}",
+                    detail = stringResource(R.string.ask_duration_detail),
+                ) { dialog = SettingsDialog.SESSION_TIMER_APPS }
             }
         }
         item { SectionTitle(stringResource(R.string.ad_blocking)) }
@@ -267,6 +269,9 @@ fun SettingsScreen(
             val direction = if (dialog == SettingsDialog.SWIPE_LEFT) SwipeDirection.LEFT else SwipeDirection.RIGHT
             AppPickerDialog(
                 apps = visibleApps,
+                title = stringResource(if (direction == SwipeDirection.LEFT) R.string.swipe_left else R.string.swipe_right),
+                selectedKey = if (direction == SwipeDirection.LEFT) settings.swipeLeftApp else settings.swipeRightApp,
+                allowNone = true,
                 onPick = { app -> viewModel.update { it.withSwipeApp(direction, app?.key) }; dialog = null },
                 onDismiss = { dialog = null },
             )
@@ -294,18 +299,22 @@ fun SettingsScreen(
         )
         SettingsDialog.OPEN_TIMER_APPS -> MultiAppPickerDialog(
             apps = everyApp,
+            title = stringResource(R.string.open_timer_apps_title),
             selectedPackages = settings.openTimerPackages,
             onConfirm = { selected -> viewModel.update { it.copy(openTimerPackages = selected) }; dialog = null },
             onDismiss = { dialog = null },
         )
         SettingsDialog.SESSION_TIMER_APPS -> MultiAppPickerDialog(
             apps = everyApp,
+            title = stringResource(R.string.ask_duration_apps_title),
+            message = stringResource(R.string.ask_duration_detail),
             selectedPackages = settings.sessionTimerPackages,
             onConfirm = { selected -> viewModel.update { it.copy(sessionTimerPackages = selected) }; dialog = null },
             onDismiss = { dialog = null },
         )
         SettingsDialog.ALLOWLIST -> MultiAppPickerDialog(
             apps = everyApp,
+            title = stringResource(R.string.allowed_apps, settings.notificationAllowlist.size),
             selectedPackages = settings.notificationAllowlist,
             onConfirm = { selected -> viewModel.update { it.copy(notificationAllowlist = selected) }; dialog = null },
             onDismiss = { dialog = null },

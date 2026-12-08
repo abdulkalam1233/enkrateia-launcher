@@ -144,6 +144,7 @@
     <string name="favourite_apps_title">Favourite apps</string>
     <string name="allowed_apps_title">Allowed apps</string>
     <string name="ask_duration_apps_title">Ask how long before opening</string>
+    <string name="ask_duration_detail">Choose the apps. When you open one, you pick 5, 10, 15 or 30 minutes, then it sends you home when time is up.</string>
     <string name="open_timer_apps_title">Show timer in these apps</string>
     <string name="layout">Layout</string>
     <string name="gestures">Gestures</string>
@@ -156,4 +157,5 @@
     <string name="menu_show_timer">Show timer</string>
     <string name="turn_on_accessibility">Turn on accessibility access</string>
     <string name="accessibility_powers">Needed for strict mode, Shorts blocker, timers and double-tap lock</string>
+    <string name="none_gesture_off">None (turn off)</string>
 </resources>
