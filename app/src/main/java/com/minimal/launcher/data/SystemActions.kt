@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.LauncherApps
 import android.net.Uri
 import android.os.Process
+import android.provider.Settings
 import com.minimal.launcher.domain.InstalledApp
 
 class SystemActions(
@@ -26,6 +27,10 @@ class SystemActions(
         val intent = Intent(Intent.ACTION_DELETE, Uri.parse("package:${app.packageName}"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
+    }
+
+    fun openDefaultLauncherSettings() {
+        context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     @SuppressLint("WrongConstant")

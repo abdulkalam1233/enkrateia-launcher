@@ -2,6 +2,7 @@ package com.minimal.launcher.ui.home
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +17,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -23,6 +25,7 @@ import com.minimal.launcher.R
 import com.minimal.launcher.domain.DisplayedApp
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
+import kotlin.math.abs
 import java.time.format.DateTimeFormatter
 
 private const val SWIPE_THRESHOLD_PX = 120f
@@ -33,9 +36,12 @@ fun HomeScreen(
     onLaunch: (DisplayedApp) -> Unit,
     onSwipeUp: () -> Unit,
     onSwipeDown: () -> Unit,
+    onSwipeLeft: () -> Unit,
+    onSwipeRight: () -> Unit,
+    onLongPress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var dragTotal by remember { mutableStateOf(0f) }
+    var drag by remember { mutableStateOf(Offset.Zero) }
 
     Column(
         modifier = modifier
@@ -43,16 +49,22 @@ fun HomeScreen(
             .systemBarsPadding()
             .padding(horizontal = 32.dp, vertical = 48.dp)
             .pointerInput(Unit) {
+                detectTapGestures(onLongPress = { onLongPress() })
+            }
+            .pointerInput(Unit) {
                 detectDragGestures(
-                    onDragStart = { dragTotal = 0f },
+                    onDragStart = { drag = Offset.Zero },
                     onDrag = { change, amount ->
                         change.consume()
-                        dragTotal += amount.y
+                        drag += amount
                     },
                     onDragEnd = {
+                        val vertical = abs(drag.y) >= abs(drag.x)
                         when {
-                            dragTotal <= -SWIPE_THRESHOLD_PX -> onSwipeUp()
-                            dragTotal >= SWIPE_THRESHOLD_PX -> onSwipeDown()
+                            vertical && drag.y <= -SWIPE_THRESHOLD_PX -> onSwipeUp()
+                            vertical && drag.y >= SWIPE_THRESHOLD_PX -> onSwipeDown()
+                            !vertical && drag.x <= -SWIPE_THRESHOLD_PX -> onSwipeLeft()
+                            !vertical && drag.x >= SWIPE_THRESHOLD_PX -> onSwipeRight()
                         }
                     },
                 )

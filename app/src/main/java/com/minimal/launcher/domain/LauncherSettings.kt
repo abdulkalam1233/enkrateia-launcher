@@ -2,6 +2,8 @@ package com.minimal.launcher.domain
 
 import kotlinx.serialization.Serializable
 
+enum class SwipeDirection { LEFT, RIGHT }
+
 @Serializable
 data class LauncherSettings(
     val favourites: List<String> = emptyList(),
@@ -23,4 +25,14 @@ data class LauncherSettings(
     fun rename(key: AppKey, label: String) =
         if (label.isBlank()) copy(renames = renames - key.value)
         else copy(renames = renames + (key.value to label.trim()))
+
+    fun swipeApp(direction: SwipeDirection): AppKey? = when (direction) {
+        SwipeDirection.LEFT -> swipeLeftApp
+        SwipeDirection.RIGHT -> swipeRightApp
+    }?.let(::AppKey)
+
+    fun withSwipeApp(direction: SwipeDirection, key: AppKey?) = when (direction) {
+        SwipeDirection.LEFT -> copy(swipeLeftApp = key?.value)
+        SwipeDirection.RIGHT -> copy(swipeRightApp = key?.value)
+    }
 }

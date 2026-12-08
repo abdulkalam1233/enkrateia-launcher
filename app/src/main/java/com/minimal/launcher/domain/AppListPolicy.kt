@@ -20,6 +20,9 @@ object AppListPolicy {
             .map { display(it, settings) }
             .sortedBy { it.label.lowercase() }
 
+    fun findApp(apps: List<InstalledApp>, settings: LauncherSettings, key: AppKey?): DisplayedApp? =
+        key?.let { wanted -> apps.firstOrNull { it.key == wanted } }?.let { display(it, settings) }
+
     private fun display(app: InstalledApp, settings: LauncherSettings) = DisplayedApp(
         app = app,
         label = settings.renames[app.key.value] ?: app.systemLabel,
