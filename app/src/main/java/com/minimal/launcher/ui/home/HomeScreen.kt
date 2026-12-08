@@ -30,6 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
@@ -159,7 +161,7 @@ fun HomeScreen(
         }
         Spacer(modifier = Modifier.weight(1f))
         if (appearance.quickActions.isNotEmpty() || appearance.showSettingsButton) {
-            Row(modifier = Modifier.fillMaxWidth()) {
+            Row(modifier = Modifier.fillMaxWidth().bleedHorizontally(ICON_BUTTON_INSET)) {
                 appearance.quickActions.forEach { action ->
                     val active = action == QuickAction.FLASHLIGHT && torchOn
                     HomeCornerButton(action.icon(), stringResource(action.label()), active) { onQuickAction(action) }
@@ -279,4 +281,14 @@ private fun HomeCornerButton(icon: Int, description: String, active: Boolean = f
             tint = MaterialTheme.colorScheme.onBackground.copy(alpha = if (active) 1f else 0.5f),
         )
     }
+}
+
+private val ICON_BUTTON_INSET = 12.dp
+
+private fun Modifier.bleedHorizontally(inset: Dp) = layout { measurable, constraints ->
+    val extra = (inset * 2).roundToPx()
+    val placeable = measurable.measure(
+        constraints.copy(minWidth = constraints.minWidth + extra, maxWidth = constraints.maxWidth + extra),
+    )
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
 }

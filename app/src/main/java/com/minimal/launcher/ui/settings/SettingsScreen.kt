@@ -6,6 +6,10 @@ import androidx.compose.foundation.layout.imePadding
 import com.minimal.launcher.ui.components.LocalSettingsQuery
 import com.minimal.launcher.ui.components.SettingsSearchField
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
 import com.minimal.launcher.ui.components.label
 import com.minimal.launcher.ui.components.icon
 import com.minimal.launcher.domain.move
@@ -622,23 +626,50 @@ private fun QuickButtonsDialog(
             Column {
                 ordered.forEach { action ->
                     val index = selected.indexOf(action)
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Checkbox(checked = index >= 0, onCheckedChange = { onToggle(action) })
+                    val enabled = index >= 0
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .clip(MaterialTheme.shapes.medium)
+                            .clickable { onToggle(action) },
+                    ) {
+                        Checkbox(checked = enabled, onCheckedChange = null, modifier = Modifier.padding(horizontal = 12.dp))
                         Icon(
                             painter = painterResource(action.icon()),
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(end = 12.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.5f),
+                            modifier = Modifier.padding(end = 12.dp).size(20.dp),
                         )
-                        Text(stringResource(action.label()), modifier = Modifier.weight(1f))
-                        if (index >= 0) {
-                            TextButton(enabled = index > 0, onClick = { onMove(action, -1) }) { Text("↑") }
-                            TextButton(enabled = index < selected.lastIndex, onClick = { onMove(action, 1) }) { Text("↓") }
-                        }
+                        Text(
+                            text = stringResource(action.label()),
+                            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        MoveButton("↑", enabled && index > 0) { onMove(action, -1) }
+                        MoveButton("↓", enabled && index < selected.lastIndex) { onMove(action, 1) }
                     }
                 }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) } },
     )
+}
+
+@Composable
+private fun MoveButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .clickable(enabled = enabled, onClick = onClick),
+    ) {
+        Text(
+            text = text,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.2f),
+            style = MaterialTheme.typography.titleMedium,
+        )
+    }
 }
