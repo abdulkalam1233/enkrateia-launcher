@@ -59,3 +59,7 @@ adb shell pm grant com.minimal.launcher android.permission.WRITE_SECURE_SETTINGS
 - Ad blocking is DNS-based. It doesn't block ads that come from the same servers as the content, such as YouTube video ads.
 - Swipe down uses a hidden Android method and may do nothing on some phones.
 - Weather uses Open-Meteo (no key). The city name is sent to their servers; nothing else leaves the phone.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
