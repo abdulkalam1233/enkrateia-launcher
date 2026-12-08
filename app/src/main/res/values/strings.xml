@@ -142,4 +142,7 @@
     <string name="on">On</string>
     <string name="off">Off</string>
     <string name="edit_home">Edit home</string>
+    <string name="clock_style">Clock style</string>
+    <string name="clock_style_ring">Battery ring</string>
+    <string name="clock_style_plain">Plain</string>
 </resources>

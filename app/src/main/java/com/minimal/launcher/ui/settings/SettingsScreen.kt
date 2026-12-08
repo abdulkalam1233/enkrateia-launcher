@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.minimal.launcher.R
 import com.minimal.launcher.data.GrayscaleController
 import com.minimal.launcher.domain.ClockFormat
+import com.minimal.launcher.domain.ClockStyle
 import com.minimal.launcher.domain.DisplayedApp
 import com.minimal.launcher.domain.DnsProvider
 import com.minimal.launcher.domain.HomeAlignment
@@ -93,6 +94,11 @@ fun SettingsScreen(
         item {
             ToggleRow(stringResource(R.string.show_date), settings.homeShowDate) { show ->
                 viewModel.update { it.copy(homeShowDate = show) }
+            }
+        }
+        item {
+            SettingRow(stringResource(R.string.clock_style), stringResource(settings.clockStyle.label())) {
+                viewModel.update { it.copy(clockStyle = it.clockStyle.next(ClockStyle.values())) }
             }
         }
         item {
@@ -398,6 +404,11 @@ private fun DnsProviderDialog(
         confirmButton = { TextButton(onClick = { onConfirm(selected, host) }) { Text(stringResource(R.string.save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+private fun ClockStyle.label() = when (this) {
+    ClockStyle.RING -> R.string.clock_style_ring
+    ClockStyle.PLAIN -> R.string.clock_style_plain
 }
 
 private fun ClockFormat.label() = when (this) {

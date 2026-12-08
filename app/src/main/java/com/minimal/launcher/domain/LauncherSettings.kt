@@ -48,11 +48,13 @@ data class LauncherSettings(
     val homeAlignment: HomeAlignment = HomeAlignment.START,
     val homeTextSize: HomeTextSize = HomeTextSize.MEDIUM,
     val doubleTapToLock: Boolean = true,
+    val clockStyle: ClockStyle = ClockStyle.RING,
 ) {
     fun homeAppearance() = HomeAppearance(
         showClock = homeShowClock,
         showDate = homeShowDate,
         clockFormat = clockFormat,
+        clockStyle = clockStyle,
         alignment = homeAlignment,
         textSize = homeTextSize,
         showSettingsButton = showHomeSettingsButton,

@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import com.minimal.launcher.R
 import com.minimal.launcher.domain.ClockFormat
+import com.minimal.launcher.domain.ClockStyle
 import com.minimal.launcher.domain.DisplayedApp
 import com.minimal.launcher.domain.HomeAlignment
 import com.minimal.launcher.domain.HomeAppearance
@@ -223,17 +224,23 @@ private fun ClockHeader(appearance: HomeAppearance, horizontal: Alignment.Horizo
         }
     }
     val systemUses24Hour = DateFormat.is24HourFormat(LocalContext.current)
-    Column(horizontalAlignment = horizontal, modifier = Modifier.fillMaxWidth()) {
-        if (appearance.showClock) {
-            Text(
-                text = now.format(DateTimeFormatter.ofPattern(clockPattern(appearance.clockFormat, systemUses24Hour))),
-                style = MaterialTheme.typography.displayLarge.scaled(appearance.textSize.scale),
-            )
+    val time = now.format(DateTimeFormatter.ofPattern(clockPattern(appearance.clockFormat, systemUses24Hour)))
+    val scale = appearance.textSize.scale
+    Column(
+        horizontalAlignment = horizontal,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        if (appearance.showClock && appearance.clockStyle == ClockStyle.RING) {
+            BatteryRingClock(time = time, timeStyle = MaterialTheme.typography.displayMedium.scaled(scale), scale = scale)
+        } else if (appearance.showClock) {
+            Text(text = time, style = MaterialTheme.typography.displayLarge.scaled(scale))
         }
         if (appearance.showDate) {
             Text(
                 text = now.format(DateTimeFormatter.ofPattern("EEEE, d MMMM")),
-                style = MaterialTheme.typography.bodyLarge.scaled(appearance.textSize.scale),
+                style = MaterialTheme.typography.bodyLarge.scaled(scale),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
