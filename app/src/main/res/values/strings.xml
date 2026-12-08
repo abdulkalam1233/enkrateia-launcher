@@ -134,4 +134,6 @@
     <string name="size_small">Small</string>
     <string name="size_medium">Medium</string>
     <string name="size_large">Large</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
 </resources>

@@ -86,6 +86,9 @@ class MainActivity : ComponentActivity() {
                 onSwipeLeft = { launcherViewModel.launchSwipeApp(SwipeDirection.LEFT) },
                 onSwipeRight = { launcherViewModel.launchSwipeApp(SwipeDirection.RIGHT) },
                 onOpenSettings = { screen = Screen.SETTINGS },
+                onRemoveFavourite = launcherViewModel::toggleFavourite,
+                onMoveFavourite = launcherViewModel::moveFavourite,
+                onAppInfo = launcherViewModel::openAppInfo,
             )
             Screen.DRAWER -> DrawerScreen(
                 apps = state.drawerApps,

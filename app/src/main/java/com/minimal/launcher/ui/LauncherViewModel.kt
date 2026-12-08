@@ -126,6 +126,8 @@ class LauncherViewModel(private val container: AppContainer) : ViewModel() {
 
     fun toggleFavourite(app: DisplayedApp) = edit { it.toggleFavourite(app.key) }
 
+    fun moveFavourite(app: DisplayedApp, offset: Int) = edit { it.moveFavourite(app.key.value, offset) }
+
     fun hide(app: DisplayedApp) = edit { it.hide(app.key) }
 
     fun rename(app: DisplayedApp, label: String) = edit { it.rename(app.key, label) }

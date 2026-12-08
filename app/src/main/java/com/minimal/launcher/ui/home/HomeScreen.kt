@@ -1,7 +1,10 @@
 package com.minimal.launcher.ui.home
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -56,6 +61,9 @@ fun HomeScreen(
     onSwipeLeft: () -> Unit,
     onSwipeRight: () -> Unit,
     onOpenSettings: () -> Unit,
+    onRemoveFavourite: (DisplayedApp) -> Unit,
+    onMoveFavourite: (DisplayedApp, Int) -> Unit,
+    onAppInfo: (DisplayedApp) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var drag by remember { mutableStateOf(Offset.Zero) }
@@ -107,12 +115,17 @@ fun HomeScreen(
                 textAlign = textAlign,
             )
         }
-        favourites.forEach { app ->
-            Text(
-                text = app.label,
+        favourites.forEachIndexed { index, app ->
+            FavouriteRow(
+                app = app,
                 style = MaterialTheme.typography.headlineMedium.scaled(scale),
                 textAlign = textAlign,
-                modifier = Modifier.clickable { onLaunch(app) },
+                canMoveUp = index > 0,
+                canMoveDown = index < favourites.lastIndex,
+                onLaunch = onLaunch,
+                onRemove = onRemoveFavourite,
+                onMove = onMoveFavourite,
+                onAppInfo = onAppInfo,
             )
         }
         if (appearance.showSettingsButton) {
@@ -124,6 +137,43 @@ fun HomeScreen(
                     tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
                 )
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun FavouriteRow(
+    app: DisplayedApp,
+    style: TextStyle,
+    textAlign: TextAlign,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onLaunch: (DisplayedApp) -> Unit,
+    onRemove: (DisplayedApp) -> Unit,
+    onMove: (DisplayedApp, Int) -> Unit,
+    onAppInfo: (DisplayedApp) -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Box {
+        Text(
+            text = app.label,
+            style = style,
+            textAlign = textAlign,
+            modifier = Modifier.combinedClickable(onClick = { onLaunch(app) }, onLongClick = { menuOpen = true }),
+        )
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.remove_favourite)) },
+                onClick = { menuOpen = false; onRemove(app) },
+            )
+            if (canMoveUp) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.move_up)) }, onClick = { menuOpen = false; onMove(app, -1) })
+            }
+            if (canMoveDown) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.move_down)) }, onClick = { menuOpen = false; onMove(app, 1) })
+            }
+            DropdownMenuItem(text = { Text(stringResource(R.string.app_info)) }, onClick = { menuOpen = false; onAppInfo(app) })
         }
     }
 }
