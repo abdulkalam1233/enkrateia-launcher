@@ -17,6 +17,16 @@ import com.minimal.launcher.domain.toggle
 import com.minimal.launcher.domain.QuickAction
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.material3.Checkbox
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Row
@@ -85,6 +95,7 @@ fun SettingsScreen(
     onOpenInsights: () -> Unit,
     onOpenFocus: () -> Unit,
     onOpenDigest: () -> Unit,
+    onOpenGuide: () -> Unit,
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val permissions by viewModel.permissions.collectAsStateWithLifecycle()
@@ -325,6 +336,7 @@ fun SettingsScreen(
         item { SectionTitle(stringResource(R.string.general)) }
         item {
             SettingsGroup(section = stringResource(R.string.general)) {
+                SettingRow(stringResource(R.string.guide_open), onClick = onOpenGuide)
                 SettingRow(stringResource(R.string.set_default_launcher), onClick = viewModel::openDefaultLauncherSettings)
                 SettingRow(stringResource(R.string.backup)) { exportLauncher.launch("enkrateia-backup.json") }
                 SettingRow(stringResource(R.string.restore)) { restoreLauncher.launch(arrayOf("application/json", "text/plain")) }
@@ -411,10 +423,10 @@ fun SettingsScreen(
             onConfirm = { selected -> viewModel.update { it.copy(notificationAllowlist = selected) }; dialog = null },
             onDismiss = { dialog = null },
         )
-        SettingsDialog.CITY -> TextInputDialog(
-            initial = settings.weatherCity?.name.orEmpty(),
-            label = stringResource(R.string.weather_city),
-            onConfirm = { viewModel.saveWeatherCity(it); dialog = null },
+        SettingsDialog.CITY -> CityPickerDialog(
+            current = settings.weatherCity,
+            search = viewModel::searchCities,
+            onPick = { viewModel.saveWeatherCity(it); dialog = null },
             onDismiss = { dialog = null },
         )
         SettingsDialog.INTENTION -> TextInputDialog(
@@ -428,8 +440,10 @@ fun SettingsScreen(
         )
         SettingsDialog.QUOTES -> QuotesDialog(
             quotes = settings.lockWallpaper.quotes,
-            onAdd = { text -> viewModel.updateLockWallpaper { it.copy(lockWallpaper = it.lockWallpaper.addQuote(text)) } },
+            onAdd = { text, author -> viewModel.updateLockWallpaper { it.copy(lockWallpaper = it.lockWallpaper.addQuote(text, author)) } },
             onRemove = { text -> viewModel.updateLockWallpaper { it.copy(lockWallpaper = it.lockWallpaper.removeQuote(text)) } },
+            onRemoveAll = { viewModel.updateLockWallpaper { it.copy(lockWallpaper = it.lockWallpaper.removeAllQuotes()) } },
+            onRestoreDefaults = { viewModel.updateLockWallpaper { it.copy(lockWallpaper = it.lockWallpaper.restoreDefaultQuotes()) } },
             onDismiss = { dialog = null },
         )
         SettingsDialog.QUICK_BUTTONS -> QuickButtonsDialog(
@@ -563,51 +577,163 @@ private fun needsNotificationPermission(context: Context) =
     Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
         ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QuotesDialog(
     quotes: List<String>,
-    onAdd: (String) -> Unit,
+    onAdd: (text: String, author: String) -> Unit,
     onRemove: (String) -> Unit,
+    onRemoveAll: () -> Unit,
+    onRestoreDefaults: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var draft by rememberSaveable { mutableStateOf("") }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var confirmingDeleteAll by rememberSaveable { mutableStateOf(false) }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, bottom = 8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.quotes_title, quotes.size),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.weight(1f),
+            )
+            FilledTonalButton(onClick = { adding = true }, shape = CircleShape) {
+                Text(stringResource(R.string.add_quote))
+            }
+            QuotesMenu(
+                hasQuotes = quotes.isNotEmpty(),
+                onDeleteAll = { confirmingDeleteAll = true },
+                onRestoreDefaults = onRestoreDefaults,
+            )
+        }
+        if (quotes.isEmpty()) {
+            Text(
+                text = stringResource(R.string.quotes_empty),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 32.dp),
+            )
+        } else {
+            LazyColumn(contentPadding = PaddingValues(start = 24.dp, end = 12.dp, bottom = 24.dp)) {
+                items(quotes.asReversed(), key = { it }) { quote ->
+                    QuoteRow(quote = quote, onRemove = { onRemove(quote) })
+                }
+            }
+        }
+    }
+    if (adding) {
+        AddQuoteDialog(
+            onSave = { text, author -> onAdd(text, author); adding = false },
+            onDismiss = { adding = false },
+        )
+    }
+    if (confirmingDeleteAll) {
+        AlertDialog(
+            onDismissRequest = { confirmingDeleteAll = false },
+            text = { Text(stringResource(R.string.delete_all_quotes_confirm, quotes.size)) },
+            confirmButton = {
+                TextButton(onClick = { onRemoveAll(); confirmingDeleteAll = false }) {
+                    Text(stringResource(R.string.delete_all), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmingDeleteAll = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+@Composable
+private fun QuotesMenu(hasQuotes: Boolean, onDeleteAll: () -> Unit, onRestoreDefaults: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Text("⋮", style = MaterialTheme.typography.titleLarge)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = MaterialTheme.shapes.large) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.restore_default_quotes)) },
+                onClick = { open = false; onRestoreDefaults() },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.delete_all), color = MaterialTheme.colorScheme.error) },
+                enabled = hasQuotes,
+                onClick = { open = false; onDeleteAll() },
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuoteRow(quote: String, onRemove: () -> Unit) {
+    val text = quote.substringBefore("\n— ")
+    val author = quote.substringAfter("\n— ", missingDelimiterValue = "")
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            if (author.isNotEmpty()) {
+                Text(
+                    text = "— $author",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+        }
+        IconButton(onClick = onRemove) {
+            Text("✕", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun AddQuoteDialog(onSave: (text: String, author: String) -> Unit, onDismiss: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    var author by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.quotes_title, quotes.size)) },
+        title = { Text(stringResource(R.string.add_quote)) },
         text = {
             Column {
                 OutlinedTextField(
-                    value = draft,
-                    onValueChange = { draft = it },
+                    value = text,
+                    onValueChange = { text = it },
+                    label = { Text(stringResource(R.string.quote_text)) },
                     placeholder = { Text(stringResource(R.string.add_quote_hint)) },
+                    minLines = 4,
+                    maxLines = 8,
                     shape = MaterialTheme.shapes.large,
-                    trailingIcon = {
-                        TextButton(enabled = draft.isNotBlank(), onClick = { onAdd(draft); draft = "" }) {
-                            Text(stringResource(R.string.add))
-                        }
-                    },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                LazyColumn(modifier = Modifier.padding(top = 12.dp)) {
-                    items(quotes.asReversed(), key = { it }) { quote ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                        ) {
-                            Text(
-                                text = quote,
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.weight(1f),
-                            )
-                            TextButton(onClick = { onRemove(quote) }) {
-                                Text("✕", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
-                }
+                OutlinedTextField(
+                    value = author,
+                    onValueChange = { author = it },
+                    label = { Text(stringResource(R.string.quote_author)) },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.large,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                )
+                Text(
+                    text = stringResource(R.string.quote_preview_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) } },
+        confirmButton = {
+            TextButton(enabled = text.isNotBlank(), onClick = { onSave(text, author) }) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 

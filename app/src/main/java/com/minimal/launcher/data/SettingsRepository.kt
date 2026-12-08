@@ -12,18 +12,21 @@ import kotlinx.serialization.json.Json
 class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     val settings: Flow<LauncherSettings> = dataStore.data.map { prefs ->
-        prefs[SETTINGS_KEY]?.let(::decode) ?: LauncherSettings()
+        decode(prefs[SETTINGS_KEY])
     }
 
     suspend fun update(transform: (LauncherSettings) -> LauncherSettings) {
         dataStore.edit { prefs ->
-            val current = prefs[SETTINGS_KEY]?.let(::decode) ?: LauncherSettings()
+            val current = decode(prefs[SETTINGS_KEY])
             prefs[SETTINGS_KEY] = json.encodeToString(LauncherSettings.serializer(), transform(current))
         }
     }
 
-    private fun decode(raw: String): LauncherSettings =
-        runCatching { json.decodeFromString(LauncherSettings.serializer(), raw) }.getOrDefault(LauncherSettings())
+    private fun decode(raw: String?): LauncherSettings {
+        val stored = raw?.let { runCatching { json.decodeFromString(LauncherSettings.serializer(), it) }.getOrNull() }
+        val settings = stored ?: LauncherSettings()
+        return settings.copy(lockWallpaper = settings.lockWallpaper.withCurrentDefaultQuotes())
+    }
 
     private companion object {
         val SETTINGS_KEY = stringPreferencesKey("launcher_settings")

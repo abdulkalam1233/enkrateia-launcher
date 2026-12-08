@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.minimal.launcher.AppContainer
 import com.minimal.launcher.R
+import com.minimal.launcher.domain.WeatherCity
 import com.minimal.launcher.domain.DnsProvider
 import com.minimal.launcher.data.DigestEntry
 import com.minimal.launcher.data.PermissionStatus
@@ -125,16 +126,10 @@ class SettingsViewModel(
         )
     }
 
-    fun saveWeatherCity(name: String) {
-        viewModelScope.launch {
-            if (name.isBlank()) {
-                container.settingsRepository.update { it.copy(weatherCity = null) }
-                return@launch
-            }
-            val city = container.weatherRepository.findCity(name)
-            if (city == null) messageChannel.send(R.string.city_not_found)
-            else container.settingsRepository.update { it.copy(weatherCity = city) }
-        }
+    suspend fun searchCities(query: String) = container.weatherRepository.searchCities(query)
+
+    fun saveWeatherCity(city: WeatherCity?) {
+        viewModelScope.launch { container.settingsRepository.update { it.copy(weatherCity = city) } }
     }
 
     fun clearDigest() {

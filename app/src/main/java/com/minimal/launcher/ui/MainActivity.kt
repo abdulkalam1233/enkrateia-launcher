@@ -39,13 +39,14 @@ import com.minimal.launcher.ui.gate.GateScreen
 import com.minimal.launcher.ui.home.HomeScreen
 import com.minimal.launcher.ui.insights.InsightsScreen
 import com.minimal.launcher.ui.onboarding.OnboardingScreen
+import com.minimal.launcher.ui.onboarding.GuideScreen
 import com.minimal.launcher.ui.settings.PermissionPrompt
 import com.minimal.launcher.ui.settings.PermissionPromptDialog
 import com.minimal.launcher.ui.settings.SettingsScreen
 import com.minimal.launcher.ui.stopwatch.StopwatchScreen
 import com.minimal.launcher.ui.theme.MinimalTheme
 
-enum class Screen { HOME, DRAWER, SETTINGS, INSIGHTS, FOCUS, DIGEST, STOPWATCH, TIMER }
+enum class Screen { HOME, DRAWER, SETTINGS, INSIGHTS, FOCUS, DIGEST, STOPWATCH, TIMER, GUIDE }
 
 class MainActivity : ComponentActivity() {
 
@@ -87,6 +88,7 @@ class MainActivity : ComponentActivity() {
                     )
                     !state.loaded -> Unit
                     !state.settings.onboardingDone -> OnboardingScreen(settingsViewModel)
+                    !state.settings.guideSeen -> GuideScreen(onDone = { settingsViewModel.update { it.copy(guideSeen = true) } })
                     else -> CurrentScreen(state, widgets)
                 }
             }
@@ -158,6 +160,7 @@ class MainActivity : ComponentActivity() {
                         onOpenInsights = { openHubTab(HubTab.USAGE) },
                         onOpenFocus = { screen = Screen.FOCUS },
                         onOpenDigest = { screen = Screen.DIGEST },
+                        onOpenGuide = { screen = Screen.GUIDE },
                     )
                 }
             }
@@ -183,6 +186,7 @@ class MainActivity : ComponentActivity() {
                     updated.endsAtMillis?.let(container.timerAlarm::schedule) ?: container.timerAlarm.cancel()
                 })
             }
+            Screen.GUIDE -> GuideScreen(onDone = { screen = Screen.SETTINGS })
             Screen.DIGEST -> {
                 val entries by settingsViewModel.digest.collectAsStateWithLifecycle()
                 DigestScreen(entries, onClear = settingsViewModel::clearDigest)
@@ -251,7 +255,7 @@ class MainActivity : ComponentActivity() {
 
     private fun navigateBack() {
         screen = when (screen) {
-            Screen.FOCUS, Screen.DIGEST -> Screen.SETTINGS
+            Screen.FOCUS, Screen.DIGEST, Screen.GUIDE -> Screen.SETTINGS
             else -> Screen.HOME
         }
         if (screen == Screen.HOME) launcherViewModel.clearQuery()

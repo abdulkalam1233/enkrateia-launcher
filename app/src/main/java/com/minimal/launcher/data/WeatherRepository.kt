@@ -12,18 +12,24 @@ import java.net.URL
 import java.net.URLEncoder
 import kotlin.math.roundToInt
 
+data class CitySuggestion(val city: WeatherCity, val region: String)
+
 class WeatherRepository {
 
     private var cachedFor: WeatherCity? = null
     private var cachedText: String? = null
     private var cachedAt = 0L
 
-    suspend fun findCity(name: String): WeatherCity? = withContext(Dispatchers.IO) {
+    suspend fun searchCities(name: String): List<CitySuggestion>? = withContext(Dispatchers.IO) {
         runCatching {
             val query = URLEncoder.encode(name.trim(), "UTF-8")
-            val body = get("https://geocoding-api.open-meteo.com/v1/search?count=1&name=$query")
-            json.decodeFromString(GeocodingResponse.serializer(), body).results.firstOrNull()
-                ?.let { WeatherCity(it.name, it.latitude, it.longitude) }
+            val body = get("https://geocoding-api.open-meteo.com/v1/search?count=$SUGGESTION_COUNT&name=$query")
+            json.decodeFromString(GeocodingResponse.serializer(), body).results.map { result ->
+                CitySuggestion(
+                    city = WeatherCity(result.name, result.latitude, result.longitude),
+                    region = listOfNotNull(result.admin1, result.country).distinct().joinToString(", "),
+                )
+            }
         }.getOrNull()
     }
 
@@ -59,7 +65,13 @@ class WeatherRepository {
     private data class GeocodingResponse(val results: List<GeocodingResult> = emptyList())
 
     @Serializable
-    private data class GeocodingResult(val name: String, val latitude: Double, val longitude: Double)
+    private data class GeocodingResult(
+        val name: String,
+        val latitude: Double,
+        val longitude: Double,
+        val admin1: String? = null,
+        val country: String? = null,
+    )
 
     @Serializable
     private data class ForecastResponse(val current: Current)
@@ -71,6 +83,7 @@ class WeatherRepository {
     )
 
     private companion object {
+        const val SUGGESTION_COUNT = 8
         const val CACHE_MILLIS = 30 * 60 * 1000L
         const val TIMEOUT_MILLIS = 10_000
         val json = Json { ignoreUnknownKeys = true }
