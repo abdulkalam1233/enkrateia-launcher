@@ -294,7 +294,7 @@ fun SettingsScreen(
                     ToggleRow(stringResource(R.string.show_screen_time), settings.lockWallpaper.showScreenTime) { show ->
                         viewModel.updateLockWallpaper { it.copy(lockWallpaper = it.lockWallpaper.copy(showScreenTime = show)) }
                     }
-                    ToggleRow(stringResource(R.string.dark_background), settings.lockWallpaper.darkBackground) { dark ->
+                    ToggleRow(stringResource(R.string.dark_background), settings.lockWallpaper.darkBackground, stringResource(R.string.dark_background_detail)) { dark ->
                         viewModel.updateLockWallpaper { it.copy(lockWallpaper = it.lockWallpaper.copy(darkBackground = dark)) }
                     }
                     SettingRow(stringResource(R.string.apply_now), onClick = viewModel::applyLockWallpaperNow)

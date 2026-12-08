@@ -189,4 +189,5 @@
     <string name="add">Add</string>
     <string name="quotes_title">Quotes (%1$d)</string>
     <string name="add_quote_hint">Write a quote</string>
+    <string name="dark_background_detail">White text on black. Turn off for black text on white</string>
 </resources>
