@@ -47,14 +47,6 @@ sealed interface PermissionPrompt {
         override fun openIntent(context: Context) = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
     }
 
-    data object Grayscale : PermissionPrompt {
-        override val title = R.string.prompt_grayscale_title
-        override val body = R.string.prompt_grayscale_body
-        override val openLabel = R.string.open_color_correction
-        override fun openIntent(context: Context) = Intent(COLOR_CORRECTION_ACTION)
-        override fun fallbackIntent(context: Context) = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-    }
-
     data class PrivateDns(val host: String?) : PermissionPrompt {
         override val title = R.string.prompt_private_dns_title
         override val body = R.string.prompt_private_dns_body
@@ -62,10 +54,6 @@ sealed interface PermissionPrompt {
         override val copyText = host
         override val copyLabel = R.string.copy_dns_host
         override fun openIntent(context: Context) = Intent(Settings.ACTION_WIRELESS_SETTINGS)
-    }
-
-    private companion object {
-        const val COLOR_CORRECTION_ACTION = "com.android.settings.ACCESSIBILITY_COLOR_SPACE_SETTINGS"
     }
 }
 
@@ -113,7 +101,10 @@ fun PermissionPromptDialog(prompt: PermissionPrompt, onDismiss: () -> Unit) {
 }
 
 private fun openSettings(context: Context, prompt: PermissionPrompt) {
-    val candidates = listOfNotNull(prompt.openIntent(context), prompt.fallbackIntent(context), appDetails(context))
+    startFirstAvailable(context, listOfNotNull(prompt.openIntent(context), prompt.fallbackIntent(context), appDetails(context)))
+}
+
+internal fun startFirstAvailable(context: Context, candidates: List<Intent>) {
     candidates.firstOrNull { intent ->
         runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
     }

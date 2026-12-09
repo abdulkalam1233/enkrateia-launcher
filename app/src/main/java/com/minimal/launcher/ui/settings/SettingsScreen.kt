@@ -68,7 +68,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.minimal.launcher.R
-import com.minimal.launcher.data.GrayscaleController
 import com.minimal.launcher.domain.ClockFormat
 import com.minimal.launcher.domain.ClockStyle
 import com.minimal.launcher.domain.DisplayedApp
@@ -186,10 +185,10 @@ fun SettingsScreen(
         item {
             SettingsGroup(section = stringResource(R.string.wellbeing)) {
                 SettingRow(stringResource(R.string.focus_schedules), "${settings.focusSchedules.size}", onClick = onOpenFocus)
-                ToggleRow(stringResource(R.string.grayscale), settings.grayscaleEnabled) { enabled ->
-                    if (!permissions.canControlGrayscale) prompt = PermissionPrompt.Grayscale
-                    else viewModel.update { it.copy(grayscaleEnabled = enabled) }
-                }
+                SettingRow(
+                    title = stringResource(R.string.grayscale_and_bedtime),
+                    detail = stringResource(R.string.grayscale_and_bedtime_detail),
+                ) { openDigitalWellbeing(context) }
             }
         }
 

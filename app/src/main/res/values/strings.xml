@@ -47,7 +47,6 @@
     <string name="end_time">Ends %1$s</string>
     <string name="blocked_apps">Blocked apps (%1$d)</string>
     <string name="silence_notifications">Silence notifications</string>
-    <string name="grayscale_during_focus">Grayscale during focus</string>
     <string name="delete">Delete</string>
     <string name="done">Done</string>
     <string name="notification_digest">Notification digest</string>
@@ -57,7 +56,8 @@
     <string name="notification_filter_detail">Only allowed apps can notify you. Others go to the digest.</string>
     <string name="allowed_apps">Allowed apps (%1$d)</string>
     <string name="grant_notification_access">Allow notification access</string>
-    <string name="grayscale">Grayscale screen</string>
+    <string name="grayscale_and_bedtime">Grayscale and bedtime</string>
+    <string name="grayscale_and_bedtime_detail">Set up in Digital Wellbeing</string>
     <string name="widgets">Home widgets</string>
     <string name="weather_city">Weather city</string>
     <string name="city_not_found">No matching city. Check the spelling or try a nearby city.</string>
@@ -205,13 +205,10 @@
     <string name="prompt_accessibility_body">Double-tap to lock, strict mode and the Shorts and Reels blocker work through Enkrateia\'s accessibility service. Open Accessibility, choose Enkrateia under installed apps, and turn it on.</string>
     <string name="prompt_notification_access_title">Allow notification access</string>
     <string name="prompt_notification_access_body">To filter notifications, Enkrateia needs to read them. Open the list, choose Enkrateia and allow access. Notifications never leave the phone.</string>
-    <string name="prompt_grayscale_title">Turn on grayscale</string>
-    <string name="prompt_grayscale_body">Android doesn\'t let apps switch grayscale by themselves. Open Color correction, turn it on and choose Grayscale.</string>
     <string name="prompt_private_dns_title">Turn on ad blocking</string>
     <string name="prompt_private_dns_body">Android doesn\'t let apps change Private DNS by themselves. Open network settings, go to Private DNS, choose \"Private DNS provider hostname\" and paste this:</string>
     <string name="open_accessibility">Open Accessibility</string>
     <string name="open_settings">Open settings</string>
-    <string name="open_color_correction">Open Color correction</string>
     <string name="open_network_settings">Open network settings</string>
     <string name="copy_dns_host">Copy hostname</string>
     <string name="not_now">Not now</string>

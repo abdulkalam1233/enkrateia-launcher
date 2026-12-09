@@ -41,7 +41,7 @@ Enkrateia (Greek for self-control) is a text-only Android home-screen launcher w
    - **Notifications:** limit, session and water reminders.
    - **Notification access:** the notification filter and digest.
    - **Accessibility:** double-tap to lock, strict mode and the Shorts and Reels blocker. On Android 13+ the switch may be greyed out; see [Known limits](#known-limits).
-5. Optional: run the [one-time adb grant](#one-time-setup-for-grayscale-ad-blocking-and-double-tap-to-lock) for grayscale, ad blocking, and keeping double-tap to lock working after updates.
+5. Optional: run the [one-time adb grant](#optional-let-the-app-switch-settings-for-you) so the app can switch ad blocking and keep double-tap to lock working after updates.
 
 To update, download the newer APK and install it over the old one. Your settings are kept. Releases are signed with a personal debug key, so if an update ever refuses to install, back up your settings (Settings → Backup), uninstall, and install again.
 
@@ -75,9 +75,9 @@ tools/uninstall.sh --all        # both
 - **Screen time:** today's total, last 7 days, top apps.
 - **Daily limits:** a reminder screen when you open an app past its limit, plus a notification when the limit is reached.
 - **Mindful pause:** a countdown before chosen apps open.
-- **Focus schedules:** block chosen apps, silence notifications and turn on grayscale during set hours.
+- **Focus schedules:** block chosen apps and silence notifications during set hours.
 - **Notification filter:** only allowed apps can notify you. Everything else is moved to an in-app digest stored on the phone.
-- **Grayscale:** switch the whole screen to black and white.
+- **Grayscale and bedtime:** Settings → Wellbeing opens Digital Wellbeing, where Android itself switches the screen to grayscale on a schedule. On phones without Digital Wellbeing it opens Color correction instead.
 - **Lock-screen wallpaper:** a generated plain wallpaper with your intention text, a random quote from 100+ built-in discipline and minimalist quotes (a new one each time the screen turns off; add your own, delete one or all, or restore the defaults in Settings) and today's screen time. Android's own lock screen and PIN stay in place.
 - **Water reminder:** a notification every 30 to 120 minutes within the active hours you choose.
 - **Double-tap to lock:** double-tap an empty part of the home screen. Needs accessibility access.
@@ -90,13 +90,25 @@ tools/uninstall.sh --all        # both
 - **First-run guide:** a short visual walkthrough of gestures and features, shown once and available again in Settings → General.
 - **Backup and restore:** settings saved to a JSON file.
 
-## One-time setup for grayscale, ad blocking and double-tap to lock
+## Optional: let the app switch settings for you
 
-Android only lets apps switch grayscale or Private DNS after a grant from a computer. The same grant lets the app turn its accessibility service back on after an update, which keeps double-tap to lock working. Enable USB debugging, connect the phone and run:
+The launcher works without this. Android only lets an app change Private DNS or accessibility services after a grant from a computer. With the grant, the app can:
+
+- switch ad blocking (Private DNS) on and off
+- turn its accessibility service back on after an update, which keeps double-tap to lock working
+
+To grant it, enable USB debugging, connect the phone and run:
 
 ```
 adb shell pm grant com.minimal.launcher android.permission.WRITE_SECURE_SETTINGS
 ```
+
+This permission lets the app change any secure system setting, not just these two. To take it back, run `adb shell pm revoke com.minimal.launcher android.permission.WRITE_SECURE_SETTINGS` or uninstall the app.
+
+Without the grant, set these up yourself once:
+
+- **Ad blocking:** Settings → Network & internet → Private DNS → enter the DNS hostname. Tapping Block ads in the app shows the hostname with a Copy button.
+- **Double-tap to lock:** turn on the app's accessibility service in Settings → Accessibility. If it stops working after an update, turn it on again there.
 
 ## Known limits
 

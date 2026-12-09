@@ -56,7 +56,6 @@ data class LauncherSettings(
     val focusSchedules: List<FocusSchedule> = emptyList(),
     val notificationFilterEnabled: Boolean = false,
     val notificationAllowlist: Set<String> = emptySet(),
-    val grayscaleEnabled: Boolean = false,
     val weatherCity: WeatherCity? = null,
     val showCalendar: Boolean = false,
     val lockWallpaper: LockWallpaperSettings = LockWallpaperSettings(),

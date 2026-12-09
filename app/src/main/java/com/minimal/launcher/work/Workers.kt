@@ -17,7 +17,6 @@ class WellbeingWorker(context: Context, params: WorkerParameters) : CoroutineWor
     override suspend fun doWork(): Result {
         val container = (applicationContext as MinimalApp).container
         val settings = container.settingsRepository.settings.first()
-        container.grayscaleController.sync(settings)
         container.limitNotifier.notifyExceeded(settings, container::labelFor)
         container.waterReminder.remindIfDue(settings.waterReminder)
         return Result.success()

@@ -133,9 +133,6 @@ private fun ScheduleEditor(
                 ToggleRow(stringResource(R.string.silence_notifications), draft.silenceNotifications) {
                     draft = draft.copy(silenceNotifications = it)
                 }
-                ToggleRow(stringResource(R.string.grayscale_during_focus), draft.grayscale) {
-                    draft = draft.copy(grayscale = it)
-                }
             }
         },
         confirmButton = {

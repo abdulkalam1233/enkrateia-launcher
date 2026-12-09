@@ -13,7 +13,6 @@ data class PermissionStatus(
     val hasUsageAccess: Boolean = false,
     val hasNotificationAccess: Boolean = false,
     val canPostNotifications: Boolean = false,
-    val canControlGrayscale: Boolean = false,
     val hasCalendar: Boolean = false,
     val hasAccessibility: Boolean = false,
 )
@@ -21,7 +20,6 @@ data class PermissionStatus(
 class PermissionChecker(
     private val context: Context,
     private val usageRepository: UsageRepository,
-    private val grayscaleController: GrayscaleController,
     private val calendarRepository: CalendarRepository,
 ) {
     fun status() = PermissionStatus(
@@ -29,7 +27,6 @@ class PermissionChecker(
         hasUsageAccess = usageRepository.hasAccess(),
         hasNotificationAccess = context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context),
         canPostNotifications = NotificationManagerCompat.from(context).areNotificationsEnabled(),
-        canControlGrayscale = grayscaleController.canControl(),
         hasCalendar = calendarRepository.hasPermission(),
         hasAccessibility = isGuardServiceEnabled(),
     )

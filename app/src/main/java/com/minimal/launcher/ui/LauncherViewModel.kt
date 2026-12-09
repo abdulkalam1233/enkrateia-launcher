@@ -157,7 +157,6 @@ class LauncherViewModel(private val container: AppContainer) : ViewModel() {
     fun onResume() {
         viewModelScope.launch {
             val settings = container.settingsRepository.settings.first()
-            withContext(Dispatchers.IO) { container.grayscaleController.sync(settings) }
             widgetState.value = HomeWidgets(
                 weather = settings.weatherCity?.let { container.weatherRepository.currentText(it) },
                 nextEvent = if (settings.showCalendar) withContext(Dispatchers.IO) { nextEventText() } else null,

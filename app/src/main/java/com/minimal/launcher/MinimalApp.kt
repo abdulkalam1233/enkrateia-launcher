@@ -16,6 +16,7 @@ class MinimalApp : Application() {
         container = AppContainer(this)
         WorkScheduler.schedule(this)
         container.accessibilityKeeper.ensureEnabled()
+        container.legacyGrayscaleCleanup.run()
         registerReceiver(ScreenOffReceiver(), IntentFilter(Intent.ACTION_SCREEN_OFF))
     }
 

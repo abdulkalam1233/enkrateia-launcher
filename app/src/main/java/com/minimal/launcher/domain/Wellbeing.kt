@@ -14,7 +14,6 @@ data class FocusSchedule(
     val endMinute: Int = 17 * 60,
     val blockedPackages: Set<String> = emptySet(),
     val silenceNotifications: Boolean = true,
-    val grayscale: Boolean = false,
 ) {
     fun isActiveAt(time: LocalDateTime): Boolean {
         val minute = time.hour * 60 + time.minute
@@ -36,9 +35,6 @@ object FocusPolicy {
 
     fun silencesNotifications(schedules: List<FocusSchedule>, now: LocalDateTime) =
         activeSchedules(schedules, now).any { it.silenceNotifications }
-
-    fun wantsGrayscale(schedules: List<FocusSchedule>, now: LocalDateTime) =
-        activeSchedules(schedules, now).any { it.grayscale }
 }
 
 sealed interface LaunchDecision {

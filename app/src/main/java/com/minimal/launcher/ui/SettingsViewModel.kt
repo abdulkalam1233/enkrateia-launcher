@@ -77,8 +77,6 @@ class SettingsViewModel(
     fun update(transform: (LauncherSettings) -> LauncherSettings) {
         viewModelScope.launch {
             container.settingsRepository.update(transform)
-            val updated = container.settingsRepository.settings.first()
-            withContext(Dispatchers.IO) { container.grayscaleController.sync(updated) }
         }
     }
 
