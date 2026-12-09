@@ -98,7 +98,8 @@ fun TodayList(
 private val MAX_LIST_HEIGHT = 288.dp
 private val CHECK_SIZE = 18.dp
 private val LEADING_WIDTH = 36.dp
-private val ROW_PADDING = 12.dp
+private val ROW_PADDING = 6.dp
+private val MIN_ROW_HEIGHT = 36.dp
 private val FALLBACK_LINE_HEIGHT = 24.dp
 private const val CHECK_ANIMATION_MS = 200
 
@@ -268,7 +269,7 @@ private fun TodayRowLayout(
         modifier = modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
-            .heightIn(min = 48.dp),
+            .heightIn(min = MIN_ROW_HEIGHT),
     ) {
         Box(
             contentAlignment = Alignment.TopStart,
