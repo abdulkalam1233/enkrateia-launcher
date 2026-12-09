@@ -1,5 +1,6 @@
 package com.minimal.launcher.ui
 
+import com.minimal.launcher.domain.TodayTasks
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -30,7 +31,14 @@ import kotlinx.coroutines.withContext
 import java.time.Duration
 import java.time.LocalDate
 
+data class TaskStats(
+    val today: Int = 0,
+    val streak: Int = 0,
+    val week: List<Pair<LocalDate, Int>> = emptyList(),
+)
+
 data class InsightsState(
+    val tasks: TaskStats? = null,
     val hasAccess: Boolean = false,
     val today: Duration = Duration.ZERO,
     val topApps: List<Pair<String, Duration>> = emptyList(),
@@ -102,8 +110,20 @@ class SettingsViewModel(
 
     fun refreshInsights() {
         viewModelScope.launch {
-            insightsState.value = withContext(Dispatchers.IO) { loadInsights() }
+            val settings = container.settingsRepository.settings.first()
+            val tasks = if (settings.showTodayList) taskStats(settings.todayTasks) else null
+            insightsState.value = withContext(Dispatchers.IO) { loadInsights() }.copy(tasks = tasks)
         }
+    }
+
+    private fun taskStats(tasks: TodayTasks): TaskStats {
+        val today = LocalDate.now()
+        val current = tasks.on(today)
+        return TaskStats(
+            today = current.doneOn(today),
+            streak = current.streakUpTo(today),
+            week = (6 downTo 0).map { daysAgo -> today.minusDays(daysAgo.toLong()).let { it to current.doneOn(it) } },
+        )
     }
 
     private fun loadInsights(): InsightsState {

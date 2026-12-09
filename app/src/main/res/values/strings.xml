@@ -38,6 +38,8 @@
     <string name="screen_time">Screen time</string>
     <string name="today">Today</string>
     <string name="last_7_days">Last 7 days</string>
+    <string name="tasks_done">Tasks done</string>
+    <string name="task_streak">%1$d-day streak</string>
     <string name="grant_usage_access">Allow usage access to see screen time</string>
     <string name="focus_schedules">Focus schedules</string>
     <string name="add_schedule">Add schedule</string>
@@ -132,6 +134,7 @@
     <string name="today_task_placeholder">What needs doing today?</string>
     <string name="today_progress">%1$d of %2$d done</string>
     <string name="edit_task">Edit task</string>
+    <string name="delete_task">Delete task</string>
     <string name="mark_done">Mark done</string>
     <string name="mark_not_done">Mark not done</string>
     <string name="clock_format">Clock format</string>

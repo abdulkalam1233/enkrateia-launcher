@@ -26,6 +26,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +44,11 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -64,6 +72,7 @@ fun TodayList(
     style: TextStyle,
     onAdd: (String) -> Unit,
     onEdit: (index: Int, text: String) -> Unit,
+    onDelete: (Int) -> Unit,
     onToggle: (Int) -> Unit,
 ) {
     var editingIndex by remember { mutableStateOf<Int?>(null) }
@@ -85,6 +94,7 @@ fun TodayList(
                     onToggle = { onToggle(index) },
                     onStartEditing = { adding = false; editingIndex = index },
                     onFinishEditing = { text -> editingIndex = null; onEdit(index, text) },
+                    onDelete = { editingIndex = null; onDelete(index) },
                 )
             }
         }
@@ -101,6 +111,8 @@ private val LEADING_WIDTH = 36.dp
 private val ROW_PADDING = 6.dp
 private val MIN_ROW_HEIGHT = 36.dp
 private val FALLBACK_LINE_HEIGHT = 24.dp
+private val DELETE_BUTTON_SIZE = 32.dp
+private val CLOSE_GLYPH_SIZE = 10.dp
 private const val CHECK_ANIMATION_MS = 200
 
 @Composable
@@ -134,6 +146,7 @@ private fun TaskRow(
     onToggle: () -> Unit,
     onStartEditing: () -> Unit,
     onFinishEditing: (String) -> Unit,
+    onDelete: () -> Unit,
 ) {
     val textColor by animateColorAsState(
         targetValue = if (task.isDone) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onBackground,
@@ -156,6 +169,7 @@ private fun TaskRow(
                 placeholder = "",
                 onDone = { text -> onFinishEditing(text); false },
                 onClose = onFinishEditing,
+                onDelete = onDelete,
             )
         } else {
             Text(
@@ -210,6 +224,7 @@ private fun InlineTaskField(
     placeholder: String,
     onDone: (String) -> Boolean,
     onClose: (String) -> Unit,
+    onDelete: (() -> Unit)? = null,
 ) {
     var value by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
     var focused by remember { mutableStateOf(false) }
@@ -223,34 +238,56 @@ private fun InlineTaskField(
         onClose(text)
     }
 
-    BasicTextField(
-        value = value,
-        onValueChange = { value = it },
-        textStyle = style,
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.onBackground),
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(
-            onDone = {
-                if (onDone(value.text)) value = TextFieldValue("") else closed = true
-            },
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = ROW_PADDING)
-            .focusRequester(focusRequester)
-            .onFocusChanged { state ->
-                if (focused && !state.isFocused) close(value.text)
-                focused = state.isFocused
-            },
-        decorationBox = { field ->
-            Box {
-                if (value.text.isEmpty() && placeholder.isNotEmpty()) {
-                    Text(placeholder, style = style.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+    fun deleteOrClose() {
+        if (closed) return
+        if (onDelete == null) return close("")
+        closed = true
+        onDelete()
+    }
+
+    Row(verticalAlignment = Alignment.Top) {
+        BasicTextField(
+            value = value,
+            onValueChange = { value = it },
+            textStyle = style,
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.onBackground),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(
+                onDone = {
+                    if (onDone(value.text)) value = TextFieldValue("") else closed = true
+                },
+            ),
+            modifier = Modifier
+                .weight(1f)
+                .padding(vertical = ROW_PADDING)
+                .focusRequester(focusRequester)
+                .onPreviewKeyEvent { event ->
+                    val emptyBackspace = event.key == Key.Backspace && event.type == KeyEventType.KeyDown && value.text.isEmpty()
+                    if (emptyBackspace) deleteOrClose()
+                    emptyBackspace
                 }
-                field()
+                .onFocusChanged { state ->
+                    if (focused && !state.isFocused) close(value.text)
+                    focused = state.isFocused
+                },
+            decorationBox = { field ->
+                Box {
+                    if (value.text.isEmpty() && placeholder.isNotEmpty()) {
+                        Text(placeholder, style = style.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                    }
+                    field()
+                }
+            },
+        )
+        if (onDelete != null) {
+            IconButton(
+                onClick = { deleteOrClose() },
+                modifier = Modifier.size(DELETE_BUTTON_SIZE),
+            ) {
+                CloseGlyph(MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.delete_task))
             }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -310,5 +347,18 @@ private fun AddGlyph(color: Color) {
         val c = center
         drawLine(color, Offset(c.x - arm, c.y), Offset(c.x + arm, c.y), stroke, StrokeCap.Round)
         drawLine(color, Offset(c.x, c.y - arm), Offset(c.x, c.y + arm), stroke, StrokeCap.Round)
+    }
+}
+
+@Composable
+private fun CloseGlyph(color: Color, description: String) {
+    Canvas(
+        modifier = Modifier
+            .size(CLOSE_GLYPH_SIZE)
+            .semantics { contentDescription = description },
+    ) {
+        val stroke = 1.5.dp.toPx()
+        drawLine(color, Offset.Zero, Offset(size.width, size.height), stroke, StrokeCap.Round)
+        drawLine(color, Offset(size.width, 0f), Offset(0f, size.height), stroke, StrokeCap.Round)
     }
 }

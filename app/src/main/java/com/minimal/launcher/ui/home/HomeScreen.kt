@@ -45,6 +45,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -90,6 +94,7 @@ fun HomeScreen(
     todayTasks: TodayTasks,
     onAddTodayTask: (String) -> Unit,
     onEditTodayTask: (Int, String) -> Unit,
+    onDeleteTodayTask: (Int) -> Unit,
     onToggleTodayTask: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -160,17 +165,20 @@ fun HomeScreen(
                 style = MaterialTheme.typography.titleMedium.scaled(scale),
                 onAdd = onAddTodayTask,
                 onEdit = onEditTodayTask,
+                onDelete = onDeleteTodayTask,
                 onToggle = onToggleTodayTask,
             )
         }
         Spacer(modifier = Modifier.height(48.dp))
         val favouritesScroll = rememberScrollState()
+        val swipeThrough = remember(onSwipeUp, onSwipeDown) { SwipeThroughConnection(onSwipeUp, onSwipeDown) }
         Column(
             verticalArrangement = Arrangement.spacedBy(if (editing) 8.dp else 4.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
                 .fadeBottomWhenScrollable(favouritesScroll)
+                .nestedScroll(swipeThrough)
                 .verticalScroll(favouritesScroll),
         ) {
             if (favourites.isEmpty()) {
@@ -324,6 +332,27 @@ private fun HomeCornerButton(icon: Int, description: String, active: Boolean = f
 
 private val ICON_BUTTON_INSET = 12.dp
 private const val FADE_START_FRACTION = 0.85f
+
+private class SwipeThroughConnection(
+    private val onSwipeUp: () -> Unit,
+    private val onSwipeDown: () -> Unit,
+) : NestedScrollConnection {
+    private var leftover = 0f
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (source == NestedScrollSource.UserInput) leftover += available.y
+        return Offset.Zero
+    }
+
+    override suspend fun onPreFling(available: Velocity): Velocity {
+        when {
+            leftover <= -SWIPE_THRESHOLD_PX -> onSwipeUp()
+            leftover >= SWIPE_THRESHOLD_PX -> onSwipeDown()
+        }
+        leftover = 0f
+        return Velocity.Zero
+    }
+}
 
 private fun Modifier.fadeBottomWhenScrollable(scroll: ScrollState) = this
     .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)

@@ -128,6 +128,7 @@ class MainActivity : ComponentActivity() {
                 todayTasks = state.settings.todayTasks.on(LocalDate.now()),
                 onAddTodayTask = launcherViewModel::addTodayTask,
                 onEditTodayTask = launcherViewModel::editTodayTask,
+                onDeleteTodayTask = launcherViewModel::deleteTodayTask,
                 onToggleTodayTask = launcherViewModel::toggleTodayTask,
             )
             Screen.DRAWER -> DrawerScreen(

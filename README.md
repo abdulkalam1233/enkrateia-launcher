@@ -75,7 +75,7 @@ tools/uninstall.sh --all        # both
 - **Screen time:** today's total, last 7 days, top apps.
 - **Daily limits:** a reminder screen when you open an app past its limit, plus a notification when the limit is reached.
 - **Mindful pause:** a countdown before chosen apps open.
-- **Today list:** up to 10 open tasks on the home screen, scrollable when they don't fit. Tap the circle to tick a task off (tap again to undo) and tap the text to edit it in place; clearing the text deletes it. Ticked tasks stay crossed out until midnight, then clear. Unticked ones stay until you tick them. Turn it on in Settings → Home screen.
+- **Today list:** up to 10 open tasks on the home screen, scrollable when they don't fit. Tap the circle to tick a task off (tap again to undo) and tap the text to edit it in place. While editing, tap ✕, or backspace past the last character, to delete it. Ticked tasks stay crossed out until midnight, then clear. Unticked ones stay until you tick them. Screen time shows how many you finished each day for the last week, plus your streak. Turn it on in Settings → Home screen.
 - **Focus schedules:** block chosen apps and silence notifications during set hours.
 - **Notification filter:** only allowed apps can notify you. Everything else is moved to an in-app digest stored on the phone.
 - **Grayscale and bedtime:** Settings → Wellbeing opens Digital Wellbeing, where Android itself switches the screen to grayscale on a schedule. On phones without Digital Wellbeing it opens Color correction instead.

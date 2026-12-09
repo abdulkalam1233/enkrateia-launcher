@@ -149,6 +149,8 @@ class LauncherViewModel(private val container: AppContainer) : ViewModel() {
 
     fun editTodayTask(index: Int, text: String) = editTodayTasks { it.edit(index, text) }
 
+    fun deleteTodayTask(index: Int) = editTodayTasks { it.delete(index) }
+
     fun toggleTodayTask(index: Int) = editTodayTasks { it.toggle(index, LocalDate.now()) }
 
     private fun editTodayTasks(transform: (TodayTasks) -> TodayTasks) =
