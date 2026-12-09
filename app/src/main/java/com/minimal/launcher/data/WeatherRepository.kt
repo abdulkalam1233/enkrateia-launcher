@@ -1,7 +1,8 @@
 package com.minimal.launcher.data
 
 import com.minimal.launcher.domain.WeatherCity
-import com.minimal.launcher.domain.WeatherDescription
+import com.minimal.launcher.domain.Weather
+import com.minimal.launcher.domain.WeatherCondition
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -17,7 +18,7 @@ data class CitySuggestion(val city: WeatherCity, val region: String)
 class WeatherRepository {
 
     private var cachedFor: WeatherCity? = null
-    private var cachedText: String? = null
+    private var cached: Weather? = null
     private var cachedAt = 0L
 
     suspend fun searchCities(name: String): List<CitySuggestion>? = withContext(Dispatchers.IO) {
@@ -33,19 +34,23 @@ class WeatherRepository {
         }.getOrNull()
     }
 
-    suspend fun currentText(city: WeatherCity): String? = withContext(Dispatchers.IO) {
+    suspend fun current(city: WeatherCity): Weather? = withContext(Dispatchers.IO) {
         val fresh = cachedFor == city && System.currentTimeMillis() - cachedAt < CACHE_MILLIS
-        if (fresh) return@withContext cachedText
+        if (fresh) return@withContext cached
         runCatching {
             val body = get(
                 "https://api.open-meteo.com/v1/forecast?latitude=${city.latitude}&longitude=${city.longitude}" +
-                    "&current=temperature_2m,weather_code",
+                    "&current=temperature_2m,weather_code,is_day",
             )
             val current = json.decodeFromString(ForecastResponse.serializer(), body).current
-            "${current.temperature.roundToInt()}° ${WeatherDescription.of(current.weatherCode)}".trim()
+            Weather(
+                temperature = current.temperature.roundToInt(),
+                condition = WeatherCondition.fromCode(current.weatherCode),
+                isDay = current.isDay != 0,
+            )
         }.getOrNull()?.also {
             cachedFor = city
-            cachedText = it
+            cached = it
             cachedAt = System.currentTimeMillis()
         }
     }
@@ -80,6 +85,7 @@ class WeatherRepository {
     private data class Current(
         @SerialName("temperature_2m") val temperature: Double,
         @SerialName("weather_code") val weatherCode: Int,
+        @SerialName("is_day") val isDay: Int = 1,
     )
 
     private companion object {

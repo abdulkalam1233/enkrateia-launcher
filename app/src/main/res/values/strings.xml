@@ -126,6 +126,14 @@
     <string name="add_app">Add app</string>
     <string name="show_clock">Show clock</string>
     <string name="show_date">Show date</string>
+    <string name="today_list">Today list</string>
+    <string name="today_list_detail">Up to %1$d tasks on the home screen. Tap the circle when one is done; tap the text to edit. Done tasks clear at midnight.</string>
+    <string name="add_today_task">Add a task</string>
+    <string name="today_task_placeholder">What needs doing today?</string>
+    <string name="today_progress">%1$d of %2$d done</string>
+    <string name="edit_task">Edit task</string>
+    <string name="mark_done">Mark done</string>
+    <string name="mark_not_done">Mark not done</string>
     <string name="clock_format">Clock format</string>
     <string name="follow_system">Follow system</string>
     <string name="clock_12">12-hour</string>

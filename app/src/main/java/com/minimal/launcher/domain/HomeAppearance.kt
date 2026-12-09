@@ -14,6 +14,7 @@ data class HomeAppearance(
     val textSize: HomeTextSize,
     val showSettingsButton: Boolean,
     val quickActions: List<QuickAction> = DEFAULT_QUICK_ACTIONS,
+    val showTodayList: Boolean = false,
 )
 
 fun <T : Enum<T>> T.next(values: Array<T>): T = values[(ordinal + 1) % values.size]

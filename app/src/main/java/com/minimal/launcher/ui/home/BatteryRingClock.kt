@@ -1,5 +1,6 @@
 package com.minimal.launcher.ui.home
 
+import com.minimal.launcher.domain.Weather
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -11,6 +12,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +40,7 @@ private val LowBattery = Color(0xFFFF6B6B)
 private const val LOW_BATTERY_PERCENT = 15
 
 @Composable
-fun BatteryRingClock(time: String, timeStyle: TextStyle, scale: Float) {
+fun BatteryRingClock(time: String, timeStyle: TextStyle, scale: Float, weather: Weather?) {
     val battery = rememberBatteryState()
     val sweep by animateFloatAsState(battery.percent / 100f, animationSpec = tween(800), label = "battery")
     val track = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -65,14 +67,24 @@ fun BatteryRingClock(time: String, timeStyle: TextStyle, scale: Float) {
                         modifier = Modifier.size(16.dp),
                     )
                 }
-                Text(
-                    text = "${battery.percent}%",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                weather?.let { RingWeather(it) }
             }
         }
     }
+}
+
+@Composable
+private fun RingWeather(weather: Weather) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    weather.iconRes()?.let { icon ->
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = weather.condition.label,
+            tint = muted,
+            modifier = Modifier.padding(start = 4.dp, end = 6.dp).size(18.dp),
+        )
+    }
+    Text(text = weather.temperatureText, style = MaterialTheme.typography.bodyMedium, color = muted)
 }
 
 @Composable

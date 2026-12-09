@@ -18,6 +18,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -52,6 +61,8 @@ import com.minimal.launcher.domain.ClockFormat
 import com.minimal.launcher.domain.ClockStyle
 import com.minimal.launcher.domain.DisplayedApp
 import com.minimal.launcher.domain.HomeAppearance
+import com.minimal.launcher.domain.TodayTasks
+import com.minimal.launcher.domain.Weather
 import com.minimal.launcher.ui.HomeWidgets
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
@@ -76,9 +87,14 @@ fun HomeScreen(
     onRemoveFavourite: (DisplayedApp) -> Unit,
     onMoveFavourite: (DisplayedApp, Int) -> Unit,
     onDoubleTap: (() -> Unit)?,
+    todayTasks: TodayTasks,
+    onAddTodayTask: (String) -> Unit,
+    onEditTodayTask: (Int, String) -> Unit,
+    onToggleTodayTask: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var drag by remember { mutableStateOf(Offset.Zero) }
+    val focusManager = LocalFocusManager.current
     var editing by remember { mutableStateOf(false) }
     BackHandler(enabled = editing) { editing = false }
     val scale = appearance.textSize.scale
@@ -90,7 +106,10 @@ fun HomeScreen(
             .padding(horizontal = 28.dp, vertical = 24.dp)
             .pointerInput(onDoubleTap, editing) {
                 detectTapGestures(
-                    onTap = { if (editing) editing = false },
+                    onTap = {
+                        focusManager.clearFocus()
+                        if (editing) editing = false
+                    },
                     onLongPress = { if (!editing) onOpenSettings() },
                     onDoubleTap = onDoubleTap?.takeUnless { editing }?.let { action -> { action() } },
                 )
@@ -122,8 +141,9 @@ fun HomeScreen(
                 .fillMaxWidth()
                 .padding(top = 16.dp),
         ) {
-            ClockHeader(appearance, headerAlignment)
-            val glance = listOfNotNull(widgets.weather, widgets.nextEvent)
+            val weatherInRing = appearance.showClock && appearance.clockStyle == ClockStyle.RING
+            ClockHeader(appearance, headerAlignment, ringWeather = widgets.weather.takeIf { weatherInRing })
+            val glance = listOfNotNull(widgets.weather?.text.takeUnless { weatherInRing }, widgets.nextEvent)
             if (glance.isNotEmpty()) {
                 Text(
                     text = glance.joinToString("  ·  "),
@@ -133,10 +153,25 @@ fun HomeScreen(
                 )
             }
         }
+        if (appearance.showTodayList) {
+            Spacer(modifier = Modifier.height(32.dp))
+            TodayList(
+                tasks = todayTasks,
+                style = MaterialTheme.typography.titleMedium.scaled(scale),
+                onAdd = onAddTodayTask,
+                onEdit = onEditTodayTask,
+                onToggle = onToggleTodayTask,
+            )
+        }
         Spacer(modifier = Modifier.height(48.dp))
+        val favouritesScroll = rememberScrollState()
         Column(
             verticalArrangement = Arrangement.spacedBy(if (editing) 8.dp else 4.dp),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .fadeBottomWhenScrollable(favouritesScroll)
+                .verticalScroll(favouritesScroll),
         ) {
             if (favourites.isEmpty()) {
                 Text(
@@ -159,7 +194,6 @@ fun HomeScreen(
                 )
             }
         }
-        Spacer(modifier = Modifier.weight(1f))
         if (appearance.quickActions.isNotEmpty() || appearance.showSettingsButton) {
             Row(modifier = Modifier.fillMaxWidth().bleedHorizontally(ICON_BUTTON_INSET)) {
                 appearance.quickActions.forEach { action ->
@@ -230,7 +264,7 @@ private fun InlineAction(symbol: String, enabled: Boolean, tint: Color = Color.U
 }
 
 @Composable
-private fun ClockHeader(appearance: HomeAppearance, horizontal: Alignment.Horizontal) {
+private fun ClockHeader(appearance: HomeAppearance, horizontal: Alignment.Horizontal, ringWeather: Weather?) {
     if (!appearance.showClock && !appearance.showDate) return
     val now by produceState(LocalDateTime.now()) {
         while (true) {
@@ -247,7 +281,12 @@ private fun ClockHeader(appearance: HomeAppearance, horizontal: Alignment.Horizo
         modifier = Modifier.fillMaxWidth(),
     ) {
         if (appearance.showClock && appearance.clockStyle == ClockStyle.RING) {
-            BatteryRingClock(time = time, timeStyle = MaterialTheme.typography.displayMedium.scaled(scale), scale = scale)
+            BatteryRingClock(
+                time = time,
+                timeStyle = MaterialTheme.typography.displayMedium.scaled(scale),
+                scale = scale,
+                weather = ringWeather,
+            )
         } else if (appearance.showClock) {
             Text(text = time, style = MaterialTheme.typography.displayLarge.scaled(scale))
         }
@@ -284,6 +323,19 @@ private fun HomeCornerButton(icon: Int, description: String, active: Boolean = f
 }
 
 private val ICON_BUTTON_INSET = 12.dp
+private const val FADE_START_FRACTION = 0.85f
+
+private fun Modifier.fadeBottomWhenScrollable(scroll: ScrollState) = this
+    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+    .drawWithContent {
+        drawContent()
+        if (scroll.canScrollForward) {
+            drawRect(
+                brush = Brush.verticalGradient(FADE_START_FRACTION to Color.Black, 1f to Color.Transparent),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+    }
 
 private fun Modifier.bleedHorizontally(inset: Dp) = layout { measurable, constraints ->
     val extra = (inset * 2).roundToPx()

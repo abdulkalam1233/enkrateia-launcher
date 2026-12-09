@@ -78,6 +78,8 @@ data class LauncherSettings(
     val doubleTapToLock: Boolean = true,
     val clockStyle: ClockStyle = ClockStyle.RING,
     val waterReminder: WaterReminderSettings = WaterReminderSettings(),
+    val showTodayList: Boolean = false,
+    val todayTasks: TodayTasks = TodayTasks(),
 ) {
     fun homeAppearance() = HomeAppearance(
         showClock = homeShowClock,
@@ -87,6 +89,7 @@ data class LauncherSettings(
         textSize = homeTextSize,
         showSettingsButton = showHomeSettingsButton,
         quickActions = quickActions,
+        showTodayList = showTodayList,
     )
 
     fun moveFavourite(key: String, offset: Int): LauncherSettings {

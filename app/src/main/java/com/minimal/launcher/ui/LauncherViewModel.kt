@@ -12,6 +12,8 @@ import com.minimal.launcher.domain.LauncherSettings
 import com.minimal.launcher.domain.SwipeDirection
 import com.minimal.launcher.domain.QuickAction
 import com.minimal.launcher.service.GuardAccessibilityService
+import com.minimal.launcher.domain.TodayTasks
+import com.minimal.launcher.domain.Weather
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,6 +25,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -37,7 +40,7 @@ data class LauncherUiState(
     val loaded: Boolean = false,
 )
 
-data class HomeWidgets(val weather: String? = null, val nextEvent: String? = null)
+data class HomeWidgets(val weather: Weather? = null, val nextEvent: String? = null)
 
 data class GateRequest(val app: DisplayedApp, val decision: LaunchDecision)
 
@@ -142,6 +145,15 @@ class LauncherViewModel(private val container: AppContainer) : ViewModel() {
 
     fun moveFavourite(app: DisplayedApp, offset: Int) = edit { it.moveFavourite(app.key.value, offset) }
 
+    fun addTodayTask(text: String) = editTodayTasks { it.add(text) }
+
+    fun editTodayTask(index: Int, text: String) = editTodayTasks { it.edit(index, text) }
+
+    fun toggleTodayTask(index: Int) = editTodayTasks { it.toggle(index, LocalDate.now()) }
+
+    private fun editTodayTasks(transform: (TodayTasks) -> TodayTasks) =
+        edit { it.copy(todayTasks = transform(it.todayTasks.on(LocalDate.now()))) }
+
     fun hide(app: DisplayedApp) = edit { it.hide(app.key) }
 
     fun rename(app: DisplayedApp, label: String) = edit { it.rename(app.key, label) }
@@ -155,10 +167,11 @@ class LauncherViewModel(private val container: AppContainer) : ViewModel() {
     fun toggleSessionTimer(app: DisplayedApp) = edit { it.toggleSessionTimer(app.app.packageName) }
 
     fun onResume() {
+        editTodayTasks { it }
         viewModelScope.launch {
             val settings = container.settingsRepository.settings.first()
             widgetState.value = HomeWidgets(
-                weather = settings.weatherCity?.let { container.weatherRepository.currentText(it) },
+                weather = settings.weatherCity?.let { container.weatherRepository.current(it) },
                 nextEvent = if (settings.showCalendar) withContext(Dispatchers.IO) { nextEventText() } else null,
             )
         }

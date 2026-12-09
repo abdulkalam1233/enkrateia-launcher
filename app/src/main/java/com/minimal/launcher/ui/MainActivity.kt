@@ -45,6 +45,7 @@ import com.minimal.launcher.ui.settings.PermissionPromptDialog
 import com.minimal.launcher.ui.settings.SettingsScreen
 import com.minimal.launcher.ui.stopwatch.StopwatchScreen
 import com.minimal.launcher.ui.theme.MinimalTheme
+import java.time.LocalDate
 
 enum class Screen { HOME, DRAWER, SETTINGS, INSIGHTS, FOCUS, DIGEST, STOPWATCH, TIMER, GUIDE }
 
@@ -124,6 +125,10 @@ class MainActivity : ComponentActivity() {
                 onRemoveFavourite = launcherViewModel::toggleFavourite,
                 onMoveFavourite = launcherViewModel::moveFavourite,
                 onDoubleTap = if (state.settings.doubleTapToLock) ::lockScreen else null,
+                todayTasks = state.settings.todayTasks.on(LocalDate.now()),
+                onAddTodayTask = launcherViewModel::addTodayTask,
+                onEditTodayTask = launcherViewModel::editTodayTask,
+                onToggleTodayTask = launcherViewModel::toggleTodayTask,
             )
             Screen.DRAWER -> DrawerScreen(
                 apps = state.drawerApps,

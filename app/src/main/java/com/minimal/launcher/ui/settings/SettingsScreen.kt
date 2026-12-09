@@ -73,6 +73,7 @@ import com.minimal.launcher.domain.ClockStyle
 import com.minimal.launcher.domain.DisplayedApp
 import com.minimal.launcher.domain.DnsProvider
 import com.minimal.launcher.domain.HomeTextSize
+import com.minimal.launcher.domain.MAX_OPEN_TODAY_TASKS
 import com.minimal.launcher.domain.next
 import com.minimal.launcher.domain.SwipeDirection
 import com.minimal.launcher.ui.SettingsViewModel
@@ -148,6 +149,9 @@ fun SettingsScreen(
                 }
                 ToggleRow(stringResource(R.string.show_date), settings.homeShowDate) { show ->
                     viewModel.update { it.copy(homeShowDate = show) }
+                }
+                ToggleRow(stringResource(R.string.today_list), settings.showTodayList, stringResource(R.string.today_list_detail, MAX_OPEN_TODAY_TASKS)) { show ->
+                    viewModel.update { it.copy(showTodayList = show) }
                 }
             }
         }
