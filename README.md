@@ -74,7 +74,7 @@ tools/uninstall.sh --all        # both
 - **Drawer:** search, launch, and long-press to add to home, rename, set a daily limit, add a pause before opening, hide, view app info or uninstall.
 - **Screen time:** today's total, last 7 days, top apps.
 - **Daily limits:** a reminder screen when you open an app past its limit, plus a notification when the limit is reached.
-- **Mindful pause:** a countdown before chosen apps open.
+- **Mindful pause:** a countdown before chosen apps open from the launcher.
 - **Today list:** up to 10 open tasks on the home screen, scrollable when they don't fit. Tap the circle to tick a task off (tap again to undo) and tap the text to edit it in place. While editing, tap ✕, or backspace past the last character, to delete it. Ticked tasks stay crossed out until midnight, then clear. Unticked ones stay until you tick them. Screen time shows how many you finished each day for the last week, plus your streak. Turn it on in Settings → Home screen.
 - **Focus schedules:** block chosen apps and silence notifications during set hours.
 - **Notification filter:** only allowed apps can notify you. Everything else is moved to an in-app digest stored on the phone.
@@ -113,7 +113,7 @@ Without the grant, set these up yourself once:
 
 ## Known limits
 
-- Pauses and "how long" prompts also apply when an app is opened from a notification, recents or another app, as long as accessibility access is on. After you choose to open an app, it is not paused again for 15 minutes.
+- Pauses and "how long" prompts apply only when an app is opened from this launcher. Opening it from a notification, recents or another app skips them.
 - Without strict mode, daily limits and focus blocks apply only when an app is opened from this launcher.
 - Accessibility access on Android 13+: because the app is installed outside the Play Store, Android may grey out the switch. Open App info for Enkrateia, tap the ⋮ menu, choose **Allow restricted settings**, then try again.
 - The Shorts and Reels blocker relies on YouTube and Instagram screen IDs (`ShortFormVideo` in `domain/Guard.kt`). If an app update changes them, the blocker stops working until the IDs are updated.
